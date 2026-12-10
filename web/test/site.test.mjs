@@ -92,7 +92,7 @@ describe('page structure', () => {
     none(collect(({ html }) => {
       const out = [];
       for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
-        if (m[2].trim() && !/type="application\/json"/i.test(m[1])) out.push(`inline script: ${m[2].trim().slice(0, 50)}`);
+        if (m[2].trim() && !/type="application\/(ld\+)?json"/i.test(m[1])) out.push(`inline script: ${m[2].trim().slice(0, 50)}`);
       }
       if (/<style[\s>]/i.test(html)) out.push('<style> element');
       const handler = /<[a-z][^>]*\s(on[a-z]+)\s*=/i.exec(html);

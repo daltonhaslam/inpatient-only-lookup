@@ -1,6 +1,7 @@
 // Page templates. Build-time only: everything here becomes static HTML in docs/.
 import { SITE, feedbackHref, CFR } from './site.mjs';
 import { formatDate, monthYear, lookup, countsAt, periodIndex, stateAt, dayNumber, num, plural, scale, isScheduled } from './engine.mjs';
+import { homeLd, codeLd, jsonLdScript } from './llms.mjs';
 import { esc, out, fr, cfr, verdict, eventList, codeRow, axis, axisYears, pct, scheduledNote, captionedScroller } from './views.mjs';
 
 const NAV = [
@@ -16,7 +17,7 @@ const NAV = [
 const LIVE = new Set(['home', 'code', 'group']);
 const codeLink = (data, code) => `<a href="/code/${esc(code)}/" title="${esc(data.codes[code] ? data.codes[code].label : '')}">${esc(code)}</a>`;
 
-export function layout(ctx, { path, title, description, page, body }) {
+export function layout(ctx, { path, title, description, page, body, jsonLd }) {
   const full = path === '/' ? `${SITE.name}: Medicare’s inpatient-only list by date of service` : `${title} | ${SITE.name}`;
   // Revenue at stake is linked only when the build has its crosswalk (ctx.stake).
   const nav = NAV.filter(([href]) => ctx.stake || href !== '/revenue-at-stake/').map(([href, text]) => {
@@ -43,7 +44,7 @@ export function layout(ctx, { path, title, description, page, body }) {
 ${ctx.assets.preload}${LIVE.has(page) ? `\n<link rel="preload" href="${ctx.assets.data}" as="fetch" crossorigin>` : ''}
 <link rel="stylesheet" href="${ctx.assets.css}">
 <script defer src="${ctx.assets.js}"></script>${page === 'stake' && ctx.assets.stakeJs ? `\n<script defer src="${ctx.assets.stakeJs}"></script>` : ''}
-<script defer src="/_vercel/insights/script.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>${jsonLd ? `\n${jsonLdScript(jsonLd)}` : ''}
 </head>
 <body data-page="${page}"${LIVE.has(page) ? ` data-ipo="${ctx.assets.data}" data-other="${ctx.assets.other}"` : ''}${page === 'stake' ? ` data-stake="${ctx.assets.stake}"` : ''}>
 <a class="skip" href="#content">Skip to content</a>
@@ -173,10 +174,8 @@ ${ctx.stake ? `<p><strong>What removal does to payment.</strong> ${ctx.stakeSumm
 </div>
 <p class="status__after">The date of service will still matter after the list ends. Audits and appeals turn on what was true that day, and on whether a code’s exemption was still running.</p>
 </section>`;
-  return layout(ctx, {
-    path: '/', page: 'home', title: SITE.name, body,
-    description: 'Look up any CPT or HCPCS code and a date of service: was it on Medicare’s inpatient-only list, when did it leave, did it come back, and is it exempt from medical review? Built from CMS’s Addendum B files, 2020 to 2027.',
-  });
+  const description = 'Look up any CPT or HCPCS code and a date of service: was it on Medicare’s inpatient-only list, when did it leave, did it come back, and is it exempt from medical review? Built from CMS’s Addendum B files, 2020 to 2027.';
+  return layout(ctx, { path: '/', page: 'home', title: SITE.name, body, description, jsonLd: homeLd(ctx, description) });
 }
 
 // ---- one code -----------------------------------------------------------------------------
@@ -209,11 +208,10 @@ ${siblings.length ? `<section class="block" aria-labelledby="sib-h">
 <p>“${esc(record.label)}” is this site’s plain-language label, written to help you find the code. It is not the CPT descriptor and may leave out detail that matters for coding. For the official descriptor and status indicator, open ${out(ctx.quarterlyPage, 'CMS’s Addendum B')} for the quarter of the date of service and find ${code}. Status indicator C means inpatient only.</p>
 </section>`;
   const state = { ipo: 'Inpatient only', off: 'Not inpatient only', gone: 'Not in Medicare’s files' }[result.state];
-  return layout(ctx, {
-    path: `/code/${code}/`, page: 'code', body,
-    title: `${code}: ${record.label}`,
-    description: `Is ${code} (${record.label}) on Medicare’s inpatient-only list? ${state} as of ${formatDate(date)}. Status by date of service since 2020, removal history and medical-review exemption, with sources.`,
-  });
+  const path = `/code/${code}/`;
+  const title = `${code}: ${record.label}`;
+  const description = `Is ${code} (${record.label}) on Medicare’s inpatient-only list? ${state} as of ${formatDate(date)}. Status by date of service since 2020, removal history and medical-review exemption, with sources.`;
+  return layout(ctx, { path, page: 'code', body, title, description, jsonLd: codeLd(ctx, path, title, description) });
 }
 
 // ---- one body system ----------------------------------------------------------------------

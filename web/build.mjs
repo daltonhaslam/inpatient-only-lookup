@@ -16,6 +16,7 @@ import * as pages from './src/pages.mjs';
 import * as stake from './src/stake.mjs';
 import { normalize, credits, clientModel, removalMismatches } from './src/stake-data.mjs';
 import { hospitalList, hospitalRecord, uncoveredDrgs, staleHospitalTables } from './src/hospital-data.mjs';
+import { robotsText, llmsText } from './src/llms.mjs';
 import { sharesFile } from './src/patient-share.mjs';
 import { methodsTables } from './src/hospital-methods.mjs';
 
@@ -451,7 +452,8 @@ async function main() {
 
   const urls = ['/', '/history/', '/phase-out/', '/exemption/', '/methods/', ...(ctx.stake ? stake.PATHS : []), ...ctx.data.groups.map(([id]) => `/group/${id}/`), ...ctx.codes.map((code) => `/code/${code}/`)];
   write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${SITE.url}${u}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
-  write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE.url}/sitemap.xml\n`);
+  write('robots.txt', robotsText());
+  write('llms.txt', llmsText(ctx));
   for (const file of ['favicon.svg', 'og.png']) {
     if (existsSync(join(here, 'static', file))) copyFileSync(join(here, 'static', file), join(out, file));
   }
