@@ -27,6 +27,9 @@ describe('llms.txt', () => {
     const lines = llms.split('\n');
     assert.equal(lines[0], `# ${SITE.name}`);
     assert.match(lines[2], /^> .{80,}/);
+    const dosMin = read('index.html').match(/name="dos" data-dos min="([^"]+)"/)[1];
+    assert.ok(lines[2].includes(`dates of service from ${dosMin} through `), 'summary names the lookup’s real minimum date');
+    assert.ok(!lines[2].includes(`Covers`), 'no single blended range');
     assert.equal(lines.filter((l) => l.startsWith('# ')).length, 1);
     assert.ok(lines.some((l) => l.startsWith('## ')));
   });
@@ -87,6 +90,8 @@ describe('JSON-LD', () => {
     assert.match(data.temporalCoverage, /^\d{4}\/\d{4}$/);
     const [from, to] = data.temporalCoverage.split('/');
     assert.ok(data.description.includes(`${from} through ${to}`), 'description and temporalCoverage agree');
+    const dosMin = read('index.html').match(/name="dos" data-dos min="([^"]+)"/)[1];
+    assert.ok(data.description.includes(`dates of service from ${dosMin} through `), 'Dataset names the lookup minimum');
     assert.equal(data.license, `${SITE.repo}/blob/main/LICENSE`);
   });
   test('code pages: a WebPage (no Dataset) based on Addendum B; the script is one inline data block', () => {

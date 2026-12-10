@@ -22,7 +22,7 @@ export function llmsText(ctx) {
   const lines = [
     `# ${SITE.name}`,
     '',
-    `> Medicare’s inpatient-only list, code by code and day by day: for any CPT or HCPCS code and date of service, whether CMS listed it as inpatient only (status indicator C), when it left or came back, and whether it is exempt from certain medical review. Covers ${ctx.firstYear} through ${dataYear(ctx)} (${ctx.codes.length} codes that have been on the list since ${ctx.firstYear}). Data as of ${data.built}.`,
+    `> Medicare’s inpatient-only list, code by code and day by day: for any CPT or HCPCS code and date of service, whether CMS listed it as inpatient only (status indicator C), when it left or came back, and whether it is exempt from certain medical review. The lookup answers dates of service from ${data.dosMin} through ${data.dosMax}; the change history goes back to ${ctx.firstYear} (${ctx.codes.length} codes that have been on the list since then). Data as of ${data.built}.`,
     '',
     'Primary source: CMS’s OPPS Addendum B files (quarterly, plus each year’s final rule), status indicator C; Addendum E is used as a check.',
     `- [CMS Addendum B files](${ctx.quarterlyPage}): the source of every status on this site`,
@@ -63,7 +63,7 @@ export const jsonLdScript = (doc) => `<script type="application/ld+json">${JSON.
 
 export function homeLd(ctx, description) {
   const coverage = `${ctx.firstYear}/${dataYear(ctx)}`;
-  const datasetDescription = `Status by date of service for every CPT and HCPCS code that has been on Medicare’s inpatient-only list, ${ctx.firstYear} through ${dataYear(ctx)}: when each code left or came back, and whether it is exempt from certain medical review. Built from CMS’s Addendum B files.`;
+  const datasetDescription = `Change history of Medicare’s inpatient-only list, ${ctx.firstYear} through ${dataYear(ctx)}, for every CPT and HCPCS code that has been on it: when each code left or came back, and whether it is exempt from certain medical review. The site’s lookup answers dates of service from ${ctx.data.dosMin} through ${ctx.data.dosMax}. Built from CMS’s Addendum B files.`;
   return {
     '@context': 'https://schema.org',
     '@graph': [
