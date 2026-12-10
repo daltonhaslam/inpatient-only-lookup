@@ -62,13 +62,15 @@ export const jsonLdScript = (doc) => `<script type="application/ld+json">${JSON.
   .replace(/</g, '\\u003c').replace(/&/g, '\\u0026').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')}</script>`;
 
 export function homeLd(ctx, description) {
+  const coverage = `${ctx.firstYear}/${dataYear(ctx)}`;
+  const datasetDescription = `Status by date of service for every CPT and HCPCS code that has been on Medicare’s inpatient-only list, ${ctx.firstYear} through ${dataYear(ctx)}: when each code left or came back, and whether it is exempt from certain medical review. Built from CMS’s Addendum B files.`;
   return {
     '@context': 'https://schema.org',
     '@graph': [
       { '@type': 'WebSite', name: SITE.name, url: `${SITE.url}/`, description, creator },
       {
-        '@type': 'Dataset', name: `${SITE.name}: Medicare inpatient-only list by date of service`, url: `${SITE.url}/`, description, creator,
-        isBasedOn: ctx.quarterlyPage, temporalCoverage: `${ctx.firstYear}/${dataYear(ctx)}`, license: LICENSE_URL,
+        '@type': 'Dataset', name: `${SITE.name}: Medicare inpatient-only list by date of service`, url: `${SITE.url}/`, description: datasetDescription, creator,
+        isBasedOn: ctx.quarterlyPage, temporalCoverage: coverage, license: LICENSE_URL,
         distribution: [{ '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: `${SITE.url}${HISTORY_CSV}` }],
       },
     ],

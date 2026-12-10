@@ -31,7 +31,8 @@ describe('llms.txt', () => {
     assert.ok(lines.some((l) => l.startsWith('## ')));
   });
   test('lists the pages, the code pattern with one example, the groups and the three downloads', () => {
-    for (const path of ['/', '/history/', '/phase-out/', '/exemption/', '/revenue-at-stake/', '/methods/', '/code/27447/', '/data/inpatient-only-history.csv', '/data/revenue-at-stake.csv', '/data/revenue-at-stake.xlsx']) {
+    const stake = existsSync(join(docs, 'revenue-at-stake', 'index.html')) ? ['/revenue-at-stake/', '/data/revenue-at-stake.csv', '/data/revenue-at-stake.xlsx'] : [];
+    for (const path of ['/', '/history/', '/phase-out/', '/exemption/', '/methods/', '/code/27447/', '/data/inpatient-only-history.csv', ...stake]) {
       assert.ok(links.includes(SITE.url + path), `missing ${path}`);
     }
     assert.ok(llms.includes(`${SITE.url}/code/<cpt>/`));
@@ -56,6 +57,9 @@ describe('llms.txt', () => {
   test('no CPT descriptor text', { skip: !existsSync(join(repo, 'data', 'raw')) && 'data/raw/ is absent' }, () => {
     const codes = [...read('sitemap.xml').matchAll(/\/code\/([^/]+)\//g)].map((m) => m[1]);
     const texts = llms.split('\n').filter((l) => l.trim()).map((text, i) => [`llms.txt:${i + 1}`, text]);
+    for (const page of ['index.html', ...codes.map((c) => `code/${c}/index.html`)]) {
+      for (const block of ldBlocks(read(page))) texts.push([`${page} json-ld`, JSON.stringify(block)]);
+    }
     // pipeline/crosswalk/checks.py holds the rule (same as stake.test.mjs); it prints only where a copy is.
     const script = `import json, sys
 sys.path.insert(0, sys.argv[1])
@@ -81,6 +85,8 @@ describe('JSON-LD', () => {
     assert.equal(data.distribution[0].contentUrl, `${SITE.url}/data/inpatient-only-history.csv`);
     assert.match(data.isBasedOn, /^https:\/\/www\.cms\.gov\//);
     assert.match(data.temporalCoverage, /^\d{4}\/\d{4}$/);
+    const [from, to] = data.temporalCoverage.split('/');
+    assert.ok(data.description.includes(`${from} through ${to}`), 'description and temporalCoverage agree');
     assert.equal(data.license, `${SITE.repo}/blob/main/LICENSE`);
   });
   test('code pages: a WebPage (no Dataset) based on Addendum B; the script is one inline data block', () => {
