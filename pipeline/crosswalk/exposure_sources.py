@@ -16,7 +16,7 @@ import re
 import history
 import parse
 from crosswalk.price import PAYMENT_FACTORS
-from crosswalk.sources import addendum_rows, at_least, cached, money, read_table, source_path
+from crosswalk.sources import ASC_AA, addendum_rows, at_least, cached, money, read_table, source_path
 
 SOURCE_OF = {
     "load_impact": "ipps-2027-impact",          # FY 2027 impact file, correction-notice txt
@@ -29,8 +29,8 @@ SOURCE_OF = {
 }
 
 IMPACT_MEMBER = r"Impact File - Correction Notice\.txt$"
-# The CY2027 file names it "CY 2027 ASC AA", the CY2026 one "Addendum AA".
-ASC_AA_MEMBER = r"(?:asc|addendum)[ _-]*aa(?![a-z])"
+# The CY2027 file names it "Addenda AA" (re-post of 2026-11-18; "CY 2027 ASC AA" before), the CY2026 one "Addendum AA".
+ASC_AA_MEMBER = ASC_AA
 ADDITIONS_MEMBER = r"additions to the list of asc covered procedures"
 
 # CMS provider-number (CCN) state codes: the first two digits of the CCN. 67 is Texas's second
