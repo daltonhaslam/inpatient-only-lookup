@@ -187,7 +187,7 @@ def cmd_check(args):
             for dx in rec["principal_dx"]:
                 label = "  set %d %s x %s (%s):" % (number, "+".join(entry["codes"]), dx["code"], dx["role"])
                 try:
-                    grouped = group(entry["codes"], dx["code"], ref)
+                    grouped = group(entry["codes"], dx["code"], ref, sex=dx.get("sex"))
                     prices = family_range(grouped["drgs"], ref)
                 except ValueError as error:
                     problem("%s: set %d x %s: %s" % (name, number, dx["code"], error))

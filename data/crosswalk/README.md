@@ -40,6 +40,9 @@ otherwise it raises so the disagreement gets adjudicated.
 - `pcs_sets`: alternatives (at most 6). `codes` inside one set are reported together on one claim.
 - `principal_dx`: billable ICD-10-CM codes without the dot. Exactly one `typical`; at most one
   `alternative`, only when it changes the DRG family.
+- `sex` on a `principal_dx` entry: `"F"` or `"M"`, the typical patient's. Required for a diagnosis CMS assigns
+  to an MDC by sex (e.g. N393 stress incontinence: MDC 11 or 13), and only for those, so the grouper never
+  picks an MDC silently. The card names it ("female patient").
 - `confidence`: `high`, `medium` or `low`.
 - Not mappable: `{"code", "mappable": false, "unmapped_reason"}` and nothing else.
 

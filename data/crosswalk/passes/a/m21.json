@@ -1217,7 +1217,8 @@
    {
     "code": "N393",
     "condition": "stress incontinence",
-    "role": "typical"
+    "role": "typical",
+    "sex": "F"
    }
   ],
   "rationale": "Retropubic suspension restores the bladder neck/urethra to normal position: Reposition bladder neck (or urethra), open.",
@@ -1245,7 +1246,8 @@
    {
     "code": "N393",
     "condition": "stress incontinence",
-    "role": "typical"
+    "role": "typical",
+    "sex": "F"
    }
   ],
   "rationale": "Complicated (e.g. redo) suspension is still Reposition bladder neck or urethra, open.",

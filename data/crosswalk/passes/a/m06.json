@@ -64,7 +64,8 @@
    {
     "code": "Z310",
     "condition": "sterilization reversal",
-    "role": "typical"
+    "role": "typical",
+    "sex": "F"
    }
   ],
   "rationale": "Open tubal reanastomosis restores normal continuity = Repair of fallopian tube; tube-to-same-tube Bypass values exist but the route is not altered.",

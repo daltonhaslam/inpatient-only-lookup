@@ -91,11 +91,25 @@ def _check_dx(entries, ref):
             errors.append("principal_dx %r is not a billable FY2027 ICD-10-CM code (no dot)" % (dx,))
         if role not in ROLES:
             errors.append("principal_dx %r: role must be typical or alternative" % (dx,))
+        errors += _check_sex(entry, ref) if isinstance(entry, dict) and dx in ref.cm else []
     if roles.count("typical") != 1:
         errors.append("principal_dx needs exactly one typical (found %d)" % roles.count("typical"))
     if roles.count("alternative") > 1:
         errors.append("principal_dx allows at most one alternative")
     return errors
+
+
+def _check_sex(entry, ref):
+    """A diagnosis CMS assigns to an MDC by the patient's sex (N393: 11 or 13; Z310: 12 or 13)
+    needs "sex": "F" or "M", the typical patient's, so the grouper never picks an MDC silently.
+    Any other diagnosis must not carry one."""
+    sex, by_sex = entry.get("sex"), len(ref.dx_mdc.get(entry["code"], ())) > 1
+    if by_sex and sex not in ("F", "M"):
+        return ["principal_dx %r: CMS assigns it by sex (MDCs %s); give \"sex\": \"F\" or \"M\""
+                % (entry["code"], "/".join(ref.dx_mdc[entry["code"]]))]
+    if not by_sex and "sex" in entry:
+        return ["principal_dx %r: \"sex\" is only for diagnoses CMS assigns by sex" % (entry["code"],)]
+    return []
 
 
 def approach_warnings(rec):
@@ -154,7 +168,7 @@ def families(rec, ref):
     for entry in rec["pcs_sets"]:
         for dx in rec["principal_dx"]:
             try:
-                found.add(tuple(group(entry["codes"], dx["code"], ref)["drgs"]))
+                found.add(tuple(group(entry["codes"], dx["code"], ref, sex=dx.get("sex"))["drgs"]))
             except ValueError as error:
                 found.add(("error", str(error)))
     return frozenset(found)

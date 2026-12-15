@@ -143,9 +143,11 @@ def inpatient(rec, ref):
     for dx in sorted(rec["principal_dx"], key=lambda d: d["role"] != "typical"):
         found = {}
         for entry in rec["pcs_sets"]:
-            result = group(entry["codes"], dx["code"], ref)
+            result = group(entry["codes"], dx["code"], ref, sex=dx.get("sex"))
             found.setdefault(tuple(result["drgs"]), (result, entry["codes"], []))[2].append(entry.get("note") or "")
         condition = dx.get("condition") or ref.cm[dx["code"]]
+        if dx.get("sex"):   # CMS assigns this diagnosis's MDC by sex (mappings._check_sex)
+            condition += ", %s patient" % ("female" if dx["sex"] == "F" else "male")
         for drgs, (result, codes, notes) in found.items():
             notes = [note for note in notes if note]
             priced = family_range(drgs, ref)

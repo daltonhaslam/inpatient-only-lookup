@@ -71,7 +71,8 @@
    {
     "code": "Z310",
     "condition": "sterilization reversal",
-    "role": "typical"
+    "role": "typical",
+    "sex": "F"
    }
   ],
   "rationale": "Open tube-to-tube reanastomosis around the occluded segment = Bypass fallopian tube to same tube (dedicated qualifier); Repair 0UQ is the other defensible root, same family.",

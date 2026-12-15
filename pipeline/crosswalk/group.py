@@ -10,8 +10,8 @@ it. group() picks it the way the CMS grouper does, from the v44 Definitions Manu
    rows whose condition the case shows, the one whose family comes first in the MDC's
    Appendix D hierarchy wins (see _in_mdc).
 4. OR procedures, none with a row in the MDC: the MDC's "principal diagnosis with any O.R.
-   procedure" family where v44 has one (_ANY_OR: 769, 817-819, 853-858, 876, 939-941,
-   969-970), else 981-983, or 987-989 when every one is non-extensive.
+   procedure" family where v44 has one (_ANY_OR: 769, 817-819, 823-825, 829-830, 853-858,
+   876, 939-941, 969-970), else 981-983, or 987-989 when every one is non-extensive.
 5. No OR procedure: the principal diagnosis's medical DRGs in its MDC (Appendix B), less
    those that need a procedure or a discharge status the case does not show (_medical).
 
@@ -182,8 +182,9 @@ def _group(pcs_codes, principal_dx, ref, sex):
 
 
 # v44 families defined as a principal diagnosis plus ANY operating room procedure, so Appendix
-# E has no rows for them: {mdc: [(drgs, who)]} in Appendix D order. who is "listed" (Appendix B
-# lists the principal diagnosis for the family), "any" (any principal diagnosis of the MDC; for
+# E has no rows for them (823-825: "any other operating room procedure not listed in DRGs
+# 820-822"; 829-830: the same for 826-828): {mdc: [(drgs, who)]} in Appendix D order. who is
+# "listed" (Appendix B lists the principal diagnosis for the family), "any" (any principal diagnosis of the MDC; for
 # 853-855 "from MDC 18 except" the 856-858 list, checked first) or "extensive" (969-970: "all
 # procedures not listed in Appendix F, DRGs 987, 988, or 989").
 _ANY_OR = {
@@ -191,6 +192,7 @@ _ANY_OR = {
     "18": [(("856", "857", "858"), "listed"), (("853", "854", "855"), "any")],
     "19": [(("876",), "any")],
     "23": [(("939", "940", "941"), "any")],
+    "17": [(("823", "824", "825"), "listed"), (("829", "830"), "listed")],
     "25": [(("969", "970"), "extensive")],
 }
 ANY_OR_FAMILIES = frozenset(drgs for entries in _ANY_OR.values() for drgs, _ in entries)
@@ -390,6 +392,7 @@ def _in_mdc(codes, or_codes, mdc, dx, ref):
                 drgs = matched or [drg for drg in drgs if drg not in ref.dx_specific]
                 if not drgs and len(rows) == 1:
                     drgs = row["drgs"]
+            drgs = _narrow(mdc, drgs, codes, ref)
             if drgs:
                 kept.append((_row_rank(mdc, row["drgs"], ref), drgs, row["family"], shown))
         if not kept:
@@ -449,6 +452,28 @@ def _condition_met(mdc, drgs, codes, ref):
                  if any(set(entry) <= present for entry in entries)]
         return len(sites) >= 2
     return True
+
+
+_CDE = ("411", "412", "413")                         # Cholecystectomy with C.D.E.
+
+
+def _narrow(mdc, drgs, codes, ref):
+    """A row's DRGs, less those a v44 logic-table column rules out for these codes. Appendix E
+    lists a code under a whole table's DRGs; the table then picks among them by a column that is
+    not CC/MCC (sources.load_logic_lists):
+    - Cholecystectomy (MDC 07): C.D.E. = Yes is 411-413, No is 414-416 or 417-419, so a row
+      that spans both keeps 411-413 only with a common duct exploration code, and drops them
+      without one;
+    - Major Hip and Knee Joint Replacement or Total Ankle Replacement (MDC 08): Total Ankle
+      Replacement = Yes is 469 at every severity ("MCC n/a").
+    """
+    lists = ref.logic_lists
+    if mdc == "07" and "411" in drgs and len(drgs) > len(_CDE):
+        cde = not lists["cde"].isdisjoint(codes)
+        return [drg for drg in drgs if (drg in _CDE) == cde]
+    if mdc == "08" and tuple(drgs) == ("469", "470") and not lists["total_ankle"].isdisjoint(codes):
+        return ["469"]
+    return drgs
 
 
 def _fusion_column(code):
