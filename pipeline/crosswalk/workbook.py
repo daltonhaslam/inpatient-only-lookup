@@ -83,12 +83,12 @@ CROSSWALK_COLUMNS = [
     ("APC title", 34), ("Outpatient rate", 14), ("ASC rate", 13), ("Family #", 9),
     ("Condition / principal dx", 40), ("ICD-10-CM", 36), ("MDC", 6), ("DRG family", 52), ("Basis", 14),
     ("Inpatient low", 14), ("Inpatient high", 14), ("IME + DSH low", 14), ("IME + DSH high", 14),
-    ("Gap low", 14), ("Gap high", 14), (ASC_SHARE, 14), (OPPS_SHARE, 16), (ASC_MORE, 11),
+    ("Outpatient minus highest DRG", 16), ("Outpatient minus lowest DRG", 16), (ASC_SHARE, 14), (OPPS_SHARE, 16), (ASC_MORE, 11),
     ("Tier", 6), ("Review status", 22), ("Caveat", 60)]
 HELPER_FIRST = len(CROSSWALK_COLUMNS) + 1       # DRG number helper columns follow the visible ones
 COL = {name: n for n, (name, _) in enumerate(CROSSWALK_COLUMNS, 1)}
 DOLLAR_COLUMNS = ("Outpatient rate", "ASC rate", "Inpatient low", "Inpatient high", "IME + DSH low", "IME + DSH high",
-                  "Gap low", "Gap high", ASC_SHARE, OPPS_SHARE)
+                  "Outpatient minus highest DRG", "Outpatient minus lowest DRG", ASC_SHARE, OPPS_SHARE)
 
 # The IPPS payment for one unit of DRG weight, over the Inputs names (spec § Per-case math):
 # operating base = OpStd x (LaborShare x WageIndex + (1 - LaborShare) x COLA), capital base = CapRate x CapGAF;
@@ -301,8 +301,8 @@ def _crosswalk_sheet(wb, doc, shares):
                 ws.cell(row=r, column=COL[low], value="=MIN(%s)" % amounts)
                 ws.cell(row=r, column=COL[high], value="=MAX(%s)" % amounts)
             rate, low, high = (("%s%d" % (letter[n], r)) for n in ("Outpatient rate", "Inpatient low", "Inpatient high"))
-            ws.cell(row=r, column=COL["Gap low"], value='=IF(%s="","",%s-%s)' % (rate, rate, high))
-            ws.cell(row=r, column=COL["Gap high"], value='=IF(%s="","",%s-%s)' % (rate, rate, low))
+            ws.cell(row=r, column=COL["Outpatient minus highest DRG"], value='=IF(%s="","",%s-%s)' % (rate, rate, high))
+            ws.cell(row=r, column=COL["Outpatient minus lowest DRG"], value='=IF(%s="","",%s-%s)' % (rate, rate, low))
         for name in DOLLAR_COLUMNS:
             ws.cell(row=r, column=COL[name]).number_format = CURRENCY
     last = ws.max_row
@@ -530,7 +530,8 @@ def _readme_sheet(wb, doc, hospitals, shares, year):
          "cost-of-living factor, 1 elsewhere); capital base = capital "
          "federal rate x GAF. IME = operating base x operating IME + capital base x capital IME; DSH the same with the DSH "
          "factors. Outpatient = APC rate x (outpatient labor share x wage index + 1 - outpatient labor share). Inpatient low "
-         "and high are the lowest and highest DRG in the family. Gap = outpatient minus inpatient; negative means the "
+         "and high are the lowest and highest DRG in the family. Outpatient minus highest DRG and outpatient minus lowest "
+         "DRG are the outpatient rate less each end of that range; negative means the "
          "hospital is paid less outpatient.", None),
         ("", None),
         ("Years", "h"),

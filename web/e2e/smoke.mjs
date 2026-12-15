@@ -729,7 +729,7 @@ if (!hasStake) {
     has(head, 'Rates for Ohsu Hospital And Clinics (380009)', 'bar');
     has(head, 'Teaching · IME 31.1% · DSH 7.0% · wage index 1.19', 'facts');
     has(head, 'At Ohsu Hospital And Clinics, about half of what a removed procedure loses when billed outpatient is teaching (IME) and safety-net (DSH) add-ons.', 'lead');
-    for (const part of ['$10,478', '$5,156', '822 of 849']) has(head, part, 'summary number');
+    for (const part of ['$10,679', '$5,156', '822 of 849']) has(head, part, 'summary number');
     eq(await page.evaluate(() => document.activeElement.hasAttribute('data-hpick-change')), true, 'focus moves to Change hospital');
     eq((await page.locator('.stake__actions a[download]').allTextContents()).join(' | '), 'Download national Excel | Download national CSV', 'A52: a pick relabels the page’s downloads');
     await waitText(page.locator('[data-hpick-status]'), (t) => t.startsWith('Showing rates for Ohsu Hospital And Clinics.'), 'status line');

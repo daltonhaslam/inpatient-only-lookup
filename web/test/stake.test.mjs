@@ -152,6 +152,9 @@ describe('revenue at stake', { skip }, () => {
     const sharesPath = join(repo, 'pipeline/derived/patient-shares.json');
     assert.deepEqual(CSV_HEADER.slice(-3), ['opps_patient_share', 'asc_patient_share', 'asc_costs_patient_more']);
     const at = (name) => CSV_HEADER.indexOf(name);
+    // Each difference column names the end of the inpatient range it subtracts (outpatient − highest DRG first).
+    assert.deepEqual(CSV_HEADER.slice(at('inpatient_low'), at('inpatient_low') + 4),
+      ['inpatient_low', 'inpatient_high', 'outpatient_minus_highest_drg', 'outpatient_minus_lowest_drg']);
     const fake = { codes: { [items.find((i) => i.kind === 'compare').code]: { asc_share: 4674.348, opps_share: 1776, asc_more: true, opps_capped: true } } };
     const [code] = Object.keys(fake.codes);
     const row = csvRows(stake, fake).find((r) => r[0] === code);
@@ -245,6 +248,11 @@ describe('revenue at stake', { skip }, () => {
       'Inpatient: FY 2027 IPPS (Oct 1, 2026 – Sep 30, 2027)', 'compared codes reviewed']) {
       assert.ok(text.includes(phrase), `main page lacks "${phrase}"`);
     }
+    // The guardrail says how many codes a coder has reviewed, out of every removed code (2026-12-14 tie-out).
+    const said = /so far,\s+(\d+) of ([\d,]+)\s+removed codes have been reviewed by a coder/.exec(text);
+    assert.ok(said, 'reviewed-so-far count');
+    assert.deepEqual([Number(said[1]), Number(said[2].replace(',', ''))],
+      [items.filter((item) => item.review && item.review.status !== 'unreviewed').length, items.length]);
     assert.match(html, /data-stake="\/data\/stake\.[0-9a-f]{10}\.json"/);
     assert.match(html, /href="\/data\/revenue-at-stake\.csv"/);
     assert.equal([...html.matchAll(/<tr data-code="/g)].length, items.length);

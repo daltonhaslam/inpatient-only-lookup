@@ -228,7 +228,7 @@ class Workbook(unittest.TestCase):
         header = {c.value: c.column_letter for c in ws[1]}
         for r in (3, 4):        # the two families of 32480
             for name in ("Outpatient rate", "Inpatient low", "Inpatient high", "IME + DSH low", "IME + DSH high",
-                         "Gap low", "Gap high"):
+                         "Outpatient minus highest DRG", "Outpatient minus lowest DRG"):
                 self.assertTrue(str(ws["%s%d" % (header[name], r)].value).startswith("="), (name, r))
         at = lambda name: ws["%s3" % header[name]].value      # noqa: E731
         self.assertLessEqual({"DrgTotal", "DrgNum", "MIN"}, tokens(at("Inpatient low")))
@@ -241,8 +241,8 @@ class Workbook(unittest.TestCase):
         ws = self.wb["Crosswalk"]
         header = {c.value: c.column_letter for c in ws[1]}
         self.assertEqual(ws["A2"].value, "11008")
-        for name in ("Outpatient rate", "Inpatient low", "Inpatient high", "IME + DSH low", "IME + DSH high", "Gap low",
-                     "Gap high", "DRG family", workbook.ASC_SHARE, workbook.OPPS_SHARE, workbook.ASC_MORE):
+        for name in ("Outpatient rate", "Inpatient low", "Inpatient high", "IME + DSH low", "IME + DSH high", "Outpatient minus highest DRG",
+                     "Outpatient minus lowest DRG", "DRG family", workbook.ASC_SHARE, workbook.OPPS_SHARE, workbook.ASC_MORE):
             self.assertIsNone(ws["%s2" % header[name]].value, name)
         self.assertIn("Packaged", ws["%s2" % header["Caveat"]].value)
 

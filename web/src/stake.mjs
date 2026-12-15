@@ -44,14 +44,14 @@ function coverage(total, p) {
 export const coverageSentence = (stake) => `Of the ${num(stake.summary.total)} procedures removed from Medicare’s inpatient-only list in 2026 and 2027, ${num(stake.summary.compared)} have a comparison${stake.summary.rest ? `; ${stake.summary.rest}` : ''}.`;
 const draft = () => `<p class="draft">${esc(BADGE)}</p>`;
 
-function guardrail() {
+function guardrail(stake) {
   return `<section class="block guard" aria-labelledby="guard-h">
 <h2 id="guard-h">Before you use these numbers</h2>
 <ul class="plain">
 <li><strong>Outpatient-eligible is not outpatient-only.</strong> Removal from the list lets Medicare pay for a procedure in either setting. It does not require the outpatient setting.</li>
 <li><strong>Status decisions stay clinical.</strong> Whether a patient is admitted is decided case by case under the two-midnight rule (${cfr('412.3', '42 CFR 412.3')}), not by what either setting pays. Use these figures to know your exposure, not to choose a setting.</li>
 <li><strong>An estimate of revenue at stake, not a forecast.</strong> It shows the per-case difference if a case moves. It does not predict how many cases move, or which DRG in the family a case lands in.</li>
-<li><strong>Not billing or legal advice.</strong> The mappings are a draft made by AI passes and are being checked by coders. A card’s review status says how far that has got.</li>
+<li><strong>Not billing or legal advice.</strong> The mappings are a draft made by AI passes and are being checked by coders. A card’s review status says how far that has got: so far, <strong>${num(stake.progress.reviewed)} of ${num(stake.summary.total)}</strong> removed codes have been reviewed by a coder.</li>
 </ul>
 </section>`;
 }
@@ -144,7 +144,7 @@ ${downloads(stake)}
 ${years(meta)}
 ${progressBar(stake)}
 </section>
-${guardrail()}
+${guardrail(stake)}
 <div class="stake-app" data-stake-app></div>
 ${codeTables(stake)}
 <p class="note">How the mappings, families and amounts are built, and their limits: <a href="${ROOT}methods/">Methods</a>.</p>`;
@@ -306,7 +306,7 @@ ${ctx.methods ? `\n${hospitalMethods(ctx.methods, r)}\n` : ''}
 <p>The two passes are not fully independent: both are AI, working from the code, CMS’s short descriptor and this site’s label, not from the AMA’s full descriptors. Agreement makes a wrong map less likely, not impossible. A coder’s review is what moves a code to confirmed. <a href="${ROOT}help-review/">How review works</a></p>
 </section>
 
-${guardrail()}
+${guardrail(stake)}
 
 <section class="block" aria-labelledby="m-lim-h">
 <h2 id="m-lim-h">Limits</h2>
@@ -390,7 +390,7 @@ ${share ? `<p class="stake-block__share"><strong>Patient’s share, national:</s
 
 export const CSV_HEADER = ['code', 'label', 'body_system', 'removed', 'outpatient_status_indicator', 'apc', 'apc_title',
   'outpatient_rate', 'asc_rate', 'comparison', 'family_order', 'principal_dx', 'principal_dx_condition', 'coded_as', 'mdc', 'drg_family',
-  'drgs', 'inpatient_low', 'inpatient_high', 'outpatient_minus_inpatient_low', 'outpatient_minus_inpatient_high', 'tier',
+  'drgs', 'inpatient_low', 'inpatient_high', 'outpatient_minus_highest_drg', 'outpatient_minus_lowest_drg', 'tier',
   'review_status', 'mapping_fingerprint', 'opps_patient_share', 'asc_patient_share', 'asc_costs_patient_more'];
 
 const round2 = (n) => Math.round(n * 100) / 100;

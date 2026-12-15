@@ -39,7 +39,7 @@ import fetch      # noqa: E402
 from crosswalk import workbook as wbk      # noqa: E402
 from crosswalk.price import NATIONAL, hospital_drg_payment, hospital_outpatient      # noqa: E402
 
-HEADERS = ("Outpatient rate", "Inpatient low", "Inpatient high", "IME + DSH low", "IME + DSH high", "Gap low", "Gap high")
+HEADERS = ("Outpatient rate", "Inpatient low", "Inpatient high", "IME + DSH low", "IME + DSH high", "Outpatient minus highest DRG", "Outpatient minus lowest DRG")
 CHECKED_SHEETS = ("CROSSWALK", "PER YEAR", "INPUTS")
 
 
