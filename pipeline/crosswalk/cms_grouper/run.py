@@ -3,7 +3,7 @@
 
 python3 pipeline/crosswalk/cms_grouper/run.py      (needs CMS_GROUPER_HOME; see README.md)
 
-Writes data/crosswalk/cms-grouper.json: {"grouper", "run", "results": {key: {"F": [drg...],
+Writes data/crosswalk/cms-grouper.json: {"grouper", "source", "run", "results": {key: {"F": [drg...],
 "M": [drg...]}}}, key as compare.key(). Standard library only.
 """
 import datetime
@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent.parent))
 
 import fetch                                 # noqa: E402
-from crosswalk import build, checks          # noqa: E402
+from crosswalk import build, checks, sources # noqa: E402
 from crosswalk.cms_grouper import compare     # noqa: E402
 
 GROUPER = "CMS MS-DRG v44 Java grouper (msdrg-core-44.0.0.3)"
@@ -43,7 +43,7 @@ def run_grouper(home, combos):
         subprocess.run([str(javac), "-d", tmp, "-cp", classpath, str(HERE / "RunGrouper.java")], check=True)
         rows = "".join("%s\t%s\t%s\n" % (k, ",".join(codes), dx) for k, (codes, dx) in sorted(combos.items()))
         out = subprocess.run([str(java), "-cp", os.pathsep.join([tmp, classpath]), "RunGrouper"],
-                             input=rows, capture_output=True, text=True, check=True).stdout
+                             input=rows, stdout=subprocess.PIPE, text=True, check=True).stdout
     results = {k: {"F": set(), "M": set()} for k in combos}
     for line in out.splitlines():
         k, sex, probe, drg, _mdc, grc = line.split("\t")
@@ -59,7 +59,7 @@ def main():
     if not home:
         sys.exit("set CMS_GROUPER_HOME (see pipeline/crosswalk/cms_grouper/README.md)")
     combos = combinations()
-    doc = {"grouper": GROUPER, "run": datetime.date.today().isoformat(),
+    doc = {"grouper": GROUPER, "source": sources.SOURCE_OF["load_proc_index"], "run": datetime.date.today().isoformat(),
            "results": run_grouper(Path(home).expanduser(), combos)}
     fetch.write_json(compare.FIXTURE, doc, indent=0, sort_keys=True)
     print("Grouped %d combinations; wrote %s" % (len(combos), compare.FIXTURE))

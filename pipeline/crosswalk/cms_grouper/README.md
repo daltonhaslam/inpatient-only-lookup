@@ -6,7 +6,8 @@ are committed to `data/crosswalk/cms-grouper.json` (PCS and ICD-10-CM codes and 
 The build then compares against that file with the standard library alone.
 
 Run it:
-- each October, when the grouper version changes (and the fixture's `grouper` field with it);
+- each October, when the grouper version changes. The fixture records the MS-DRG definitions it was run for
+  (`source`, the `sources.json` id, e.g. `msdrg-v44`); the build fails once the pinned definitions move on;
 - after any change to a mapping, an adjudication or `group.py` that adds a combination. The build names any
   combination missing from the fixture and stops.
 
@@ -17,7 +18,7 @@ python3 pipeline/crosswalk/build.py                      # compare
 ```
 
 `run.py` groups each combination 8 ways: female and male, each with no secondary diagnosis, a CC (E871), and two
-MCCs (J9601, else R6521); age 75, discharged home, every diagnosis present on admission. A combination's answer
+MCCs (J9601 and R6521); age 75, discharged home, every diagnosis present on admission. A combination's answer
 is the set of DRGs those runs reach (998 and 999 dropped). The build compares that set with the family the
 crosswalk's grouper returns: equal, or the check fails. A diagnosis CMS assigns by sex is compared for the sex the
 mapping names; any other combination must group the same for both sexes.

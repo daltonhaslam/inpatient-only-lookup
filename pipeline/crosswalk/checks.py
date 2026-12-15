@@ -151,7 +151,7 @@ def _mapped_codes(report, codes, finals, ref):
             problems.append("%s: fingerprint %s, record gives %s" % (code, mapping["fp"], mappings.fingerprint(rec)))
         if [[c["code"] for c in s["codes"]] for s in mapping["pcs_sets"]] != [s["codes"] for s in rec["pcs_sets"]]:
             problems.append("%s: PCS sets differ from the final record" % code)
-        if [d["code"] for d in mapping["principal_dx"]] != [d["code"] for d in rec["principal_dx"]]:
+        if [(d["code"], d.get("sex")) for d in mapping["principal_dx"]] != [(d["code"], d.get("sex")) for d in rec["principal_dx"]]:
             problems.append("%s: principal diagnoses differ from the final record" % code)
         for item in (c for s in mapping["pcs_sets"] for c in s["codes"]):
             if ref.pcs.get(item["code"]) != item["title"]:

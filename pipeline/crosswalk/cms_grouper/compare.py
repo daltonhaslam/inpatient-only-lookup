@@ -4,6 +4,7 @@ The fixture (data/crosswalk/cms-grouper.json) is written by run.py, which needs 
 with the standard library alone. See README.md.
 """
 import fetch
+from crosswalk import sources
 
 FIXTURE = fetch.ROOT / "data" / "crosswalk" / "cms-grouper.json"
 
@@ -39,6 +40,10 @@ def problems(combos, fixture):
     whose family is not exactly the DRGs CMS's grouper reaches."""
     if fixture is None:
         return ["no CMS grouper fixture (%s): run pipeline/crosswalk/cms_grouper/run.py" % FIXTURE.name]
+    pinned = sources.SOURCE_OF["load_proc_index"]
+    if fixture.get("source") != pinned:
+        return ["the CMS grouper fixture is for %s, the build for %s: run CMS's grouper for %s "
+                "(pipeline/crosswalk/cms_grouper/run.py)" % (fixture.get("source"), pinned, pinned)]
     found = []
     for code, dx, entry, result in combos:
         if isinstance(result, str):

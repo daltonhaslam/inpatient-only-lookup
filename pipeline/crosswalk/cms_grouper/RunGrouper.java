@@ -1,7 +1,7 @@
 // Runs CMS's official MS-DRG v44 Java grouper over combination rows.
 // Input TSV (stdin or argv[0]): id \t pcs1,pcs2,... \t pdx
 // Output TSV (stdout): id \t sex \t sdxProbe \t finalDrg \t finalMdc \t grc
-// Each row is grouped for sex F and M, with secondary-dx probes: none, CC (E871), MCC (J9601, else R6521).
+// Each row is grouped for sex F and M, with secondary-dx probes: none, CC (E871), MCC (J9601), MCC (R6521).
 // Patient: age 75, discharged home, all POA = Y. Classpath: msdrg-core-44, msdrg-model-v2, msdrg-binary-access,
 // gfc-base-api 3.4.9, protobuf-java 3.25.5, slf4j-api 1.7.36.
 import com.mmm.his.cer.foundation.model.GfcPoa;
@@ -46,7 +46,7 @@ public class RunGrouper {
           MsdrgClaim claim = new MsdrgClaim(input);
           comp.process(claim);
           Optional<MsdrgOutputData> out = claim.getOutput();
-          if (out.isEmpty()) { System.out.println(f[0] + "\t" + sex + "\t" + p[0] + "\tNOOUTPUT\t\t\t"); continue; }
+          if (out.isEmpty()) { System.out.println(f[0] + "\t" + sex + "\t" + p[0] + "\tNOOUTPUT\t\tNOOUTPUT"); continue; }
           MsdrgOutputData d = out.get();
           System.out.println(String.join("\t", f[0], sex.toString(), p[0],
               String.format("%03d", d.getFinalDrg().getValue()), String.valueOf(d.getFinalMdc().getValue()),

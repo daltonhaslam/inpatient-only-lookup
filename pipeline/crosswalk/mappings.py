@@ -131,10 +131,13 @@ def approach_warnings(rec):
 
 
 def fingerprint(rec):
-    """First 8 hex digits of the sha256 of the record's PCS sets and diagnosis codes, in a
-    canonical order, so two mappers' records can be compared for the same substance."""
+    """First 8 hex digits of the sha256 of the record's PCS sets and diagnosis codes (with the
+    patient's sex where CMS assigns the diagnosis by it), in a canonical order, so two mappers' records can be compared for the same substance."""
     sets = sorted(sorted(entry["codes"]) for entry in rec.get("pcs_sets") or [])
-    dx = sorted(entry["code"] for entry in rec.get("principal_dx") or [])
+    # A diagnosis CMS assigns by sex carries it: changing it changes the family. Others keep
+    # their old fingerprints (and the reviews keyed to them).
+    dx = sorted(entry["code"] + (":" + entry["sex"] if entry.get("sex") else "")
+                for entry in rec.get("principal_dx") or [])
     canonical = json.dumps({"pcs": sets, "dx": dx}, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode()).hexdigest()[:8]
 

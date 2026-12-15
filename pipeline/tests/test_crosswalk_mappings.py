@@ -33,6 +33,14 @@ class Fingerprint(unittest.TestCase):
         self.assertNotEqual(mappings.fingerprint(record()), mappings.fingerprint(record(sets=(("0BTD0ZZ",),))))
         self.assertNotEqual(mappings.fingerprint(record()), mappings.fingerprint(record(dx=(("C3412", "typical"),))))
 
+    def test_sex_counts_only_where_given(self):
+        plain = record(dx=(("N393", "typical"),))
+        female = record(dx=(("N393", "typical"),))
+        female["principal_dx"][0]["sex"] = "F"
+        male = record(dx=(("N393", "typical"),))
+        male["principal_dx"][0]["sex"] = "M"
+        self.assertEqual(len({mappings.fingerprint(r) for r in (plain, female, male)}), 3)
+
     def test_set_boundaries_matter(self):
         together = record(sets=(("0BTC0ZZ", "0BTD0ZZ"),))
         apart = record(sets=(("0BTC0ZZ",), ("0BTD0ZZ",)))
