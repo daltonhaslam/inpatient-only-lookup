@@ -15,7 +15,7 @@ import history
 import parse
 from crosswalk import group as grouper
 from crosswalk import mappings, sources
-from crosswalk.cms_grouper import compare as cms_grouper
+from crosswalk.cms_grouper import compare as cms_compare
 from crosswalk.price import drg_payment
 
 EXPECTED_REMOVALS = {"2026-01-01": 285, "2027-01-01": 637}
@@ -57,7 +57,7 @@ def run(doc, inputs, allow_missing=False):
     codes = doc["codes"]
     _codes_present(report, codes, inputs)
     finals = final_mappings(report, inputs, allow_missing)
-    combos = _combinations(finals, inputs.ref)
+    combos = combinations(finals, inputs.ref)
     _mapped_codes(report, codes, finals, inputs.ref)
     _families(report, codes, finals, combos, inputs.ref)
     _index_rows(report, combos, inputs.ref)
@@ -77,10 +77,10 @@ def run(doc, inputs, allow_missing=False):
 def _cms_grouper(report, combos, inputs):
     """Every combination's family is exactly the DRGs CMS's official grouper reaches, from the
     cms-grouper.json beside the adjudications file (data/crosswalk/, or a test fixture's)."""
-    fixture = cms_grouper.load(inputs.adjudications_path.parent / cms_grouper.FIXTURE.name)
+    fixture = cms_compare.load(inputs.adjudications_path.parent / cms_compare.FIXTURE.name)
     detail = "%d PCS set x diagnosis combinations equal CMS's grouper%s" % (
         len(combos), " (%s, run %s)" % (fixture["grouper"], fixture["run"]) if fixture else "")
-    report.check("families equal CMS's MS-DRG grouper", cms_grouper.problems(combos, fixture), detail)
+    report.check("families equal CMS's MS-DRG grouper", cms_compare.problems(combos, fixture), detail)
 
 
 def _families_of(entry):
@@ -165,7 +165,7 @@ def _mapped_codes(report, codes, finals, ref):
                  "every diagnosis is a billable FY2027 ICD-10-CM code with a v44 MDC, with its title")
 
 
-def _combinations(finals, ref):
+def combinations(finals, ref):
     """[(code, dx, pcs_set, group result or error text)] for every mappable final record."""
     combos = []
     for code, rec in sorted(finals.items()):
@@ -174,7 +174,7 @@ def _combinations(finals, ref):
         for dx in sorted(rec["principal_dx"], key=lambda d: d["role"] != "typical"):
             for entry in rec["pcs_sets"]:
                 try:
-                    result = grouper.group(entry["codes"], dx["code"], ref, sex=dx.get("sex"))
+                    result = grouper.group_dx(entry["codes"], dx, ref)
                 except ValueError as error:
                     result = str(error)
                 combos.append((code, dx, entry, result))

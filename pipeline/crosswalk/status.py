@@ -25,7 +25,7 @@ def _bases(rec, ref):
     found = set()
     for entry in rec["pcs_sets"]:
         for dx in rec["principal_dx"]:
-            result = grouper.group(entry["codes"], dx["code"], ref, sex=dx.get("sex"))
+            result = grouper.group_dx(entry["codes"], dx, ref)
             found.add((result["basis"], tuple(result["drgs"])))
     return found
 
@@ -38,7 +38,7 @@ def split_drivers(rec, ref):
     for i, entry in enumerate(rec["pcs_sets"]):
         for dx in rec["principal_dx"]:
             try:
-                grid[i, dx["code"]] = tuple(grouper.group(entry["codes"], dx["code"], ref, sex=dx.get("sex"))["drgs"])
+                grid[i, dx["code"]] = tuple(grouper.group_dx(entry["codes"], dx, ref)["drgs"])
             except ValueError as error:
                 grid[i, dx["code"]] = ("error", str(error))
     sets, dxs = range(len(rec["pcs_sets"])), [dx["code"] for dx in rec["principal_dx"]]

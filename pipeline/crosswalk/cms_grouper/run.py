@@ -7,7 +7,6 @@ Writes data/crosswalk/cms-grouper.json: {"grouper", "run", "results": {key: {"F"
 "M": [drg...]}}}, key as compare.key(). Standard library only.
 """
 import datetime
-import json
 import os
 import subprocess
 import sys
@@ -17,6 +16,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent.parent))
 
+import fetch                                 # noqa: E402
 from crosswalk import build, checks          # noqa: E402
 from crosswalk.cms_grouper import compare     # noqa: E402
 
@@ -29,8 +29,7 @@ def combinations():
     inputs = build.load_inputs()
     finals = checks.final_mappings(checks.Report(), inputs, allow_missing=True)
     return {compare.key(entry["codes"], dx["code"]): (entry["codes"], dx["code"])
-            for rec in finals.values() if rec["mappable"]
-            for entry in rec["pcs_sets"] for dx in rec["principal_dx"]}
+            for _, dx, entry, _ in checks.combinations(finals, inputs.ref)}
 
 
 def run_grouper(home, combos):
@@ -47,9 +46,9 @@ def run_grouper(home, combos):
                              input=rows, capture_output=True, text=True, check=True).stdout
     results = {k: {"F": set(), "M": set()} for k in combos}
     for line in out.splitlines():
-        k, sex, _probe, drg, _mdc, grc = line.split("\t")
+        k, sex, probe, drg, _mdc, grc = line.split("\t")
         if grc != "OK":
-            sys.exit("CMS's grouper returned %s for %s (%s)" % (grc, k, sex))
+            sys.exit("CMS's grouper returned %s for %s (%s, %s)" % (grc, k, sex, probe))
         if drg not in ("998", "999"):
             results[k][SEXES[sex]].add(drg)
     return {k: {sex: sorted(drgs) for sex, drgs in found.items()} for k, found in results.items()}
@@ -62,7 +61,7 @@ def main():
     combos = combinations()
     doc = {"grouper": GROUPER, "run": datetime.date.today().isoformat(),
            "results": run_grouper(Path(home).expanduser(), combos)}
-    compare.FIXTURE.write_text(json.dumps(doc, indent=0, sort_keys=True) + "\n")
+    fetch.write_json(compare.FIXTURE, doc, indent=0, sort_keys=True)
     print("Grouped %d combinations; wrote %s" % (len(combos), compare.FIXTURE))
 
 

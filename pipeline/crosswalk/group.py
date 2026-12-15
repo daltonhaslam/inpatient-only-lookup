@@ -145,6 +145,12 @@ def group(pcs_codes, principal_dx, ref, sex=None):
     return {**cached, "drgs": list(cached["drgs"]), "or_codes": list(cached["or_codes"])}
 
 
+def group_dx(pcs_codes, dx, ref):
+    """group() for a mapping's principal_dx entry: its code, and its "sex" where CMS assigns the
+    diagnosis by sex (mappings._check_sex). Every caller grouping a mapping goes through here."""
+    return group(pcs_codes, dx["code"], ref, sex=dx.get("sex"))
+
+
 def _group(pcs_codes, principal_dx, ref, sex):
     codes = list(dict.fromkeys(pcs_codes))
     bad = [code for code in codes if code not in ref.pcs]
@@ -467,6 +473,8 @@ def _narrow(mdc, drgs, codes, ref):
     - Major Hip and Knee Joint Replacement or Total Ankle Replacement (MDC 08): Total Ankle
       Replacement = Yes is 469 at every severity ("MCC n/a").
     """
+    if mdc not in ("07", "08"):
+        return drgs
     lists = ref.logic_lists
     if mdc == "07" and "411" in drgs and len(drgs) > len(_CDE):
         cde = not lists["cde"].isdisjoint(codes)
