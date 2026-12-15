@@ -52,7 +52,7 @@ def doc():
 def hospitals():
     """hospitals.json's shape: OHSU, a teaching hospital with no MA ratio, a nameless hospital."""
     return {"meta": {"source": {"label": "Impact file", "landing": "https://example.test/impact", "file": "impact.txt"},
-                     "columns": {"wi": "FY 2027 Wage Index", "gaf": "GAF", "tchop": "TCHOP", "tchcp": "TCHCP",
+                     "columns": {"wi": "FY 2027 Wage Index", "gaf": "GAF", "cola": "Cost of Living Adjustment", "tchop": "TCHOP", "tchcp": "TCHCP",
                                  "dshopp": "DSHOPP", "dshcpp": "DSHCPP", "caseta44": "CASETA44",
                                  "ime_caseta44": "IME_CASETA44", "name": "Name", "type": "Provider Type",
                                  "ccn": "Provider Number"},

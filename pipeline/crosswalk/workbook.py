@@ -91,10 +91,10 @@ DOLLAR_COLUMNS = ("Outpatient rate", "ASC rate", "Inpatient low", "Inpatient hig
                   "Gap low", "Gap high", ASC_SHARE, OPPS_SHARE)
 
 # The IPPS payment for one unit of DRG weight, over the Inputs names (spec § Per-case math):
-# operating base = OpStd x (LaborShare x WageIndex + 1 - LaborShare), capital base = CapRate x CapGAF;
+# operating base = OpStd x (LaborShare x WageIndex + (1 - LaborShare) x COLA), capital base = CapRate x CapGAF;
 # IME and DSH are each base times the hospital's operating and capital factor. Computed once on the
 # Inputs tab; the DRG weights and Per year tabs multiply it by each DRG's weight.
-OPERATING = "OpStd*(LaborShare*WageIndex+1-LaborShare)"
+OPERATING = "OpStd*(LaborShare*WageIndex+(1-LaborShare)*COLA)"
 CAPITAL = "CapRate*CapGAF"
 PER_WEIGHT = [  # (name, label, formula)
     ("PerWeightTotal", "Payment per unit of DRG weight", "%s*(1+IME+DSH)+%s*(1+CapIME+CapDSH)" % (OPERATING, CAPITAL)),
@@ -108,6 +108,7 @@ HOSPITAL_COLUMNS = [
     ("ccn", "CCN", "HospCCN", "@", None), ("name", "Name", "HospName", None, None),
     ("state", "State", "HospState", None, None),
     ("wi", "Wage index ({wi})", "HospWI", FACTOR, None), ("gaf", "Capital GAF ({gaf})", "HospGAF", FACTOR, None),
+    ("cola", "Operating COLA ({cola})", "HospCOLA", FACTOR, None),
     ("tchop", "Operating IME ({tchop})", "HospTCHOP", PERCENT, None),
     ("tchcp", "Capital IME ({tchcp})", "HospTCHCP", PERCENT, None),
     ("dshopp", "Operating DSH ({dshopp})", "HospDSHOPP", PERCENT, None),
@@ -128,7 +129,11 @@ INPUTS = [
     ("WageIndex", "Wage index", "factor", ("HospWI", 1), FACTOR,
      "FY 2027 IPPS wage index (impact file, {c[wi]}). National: 1, unadjusted."),
     ("CapGAF", "Capital geographic adjustment factor", "factor", ("HospGAF", 1), FACTOR,
-     "Applied to the capital rate (impact file, {c[gaf]}). National: 1."),
+     "Applied to the capital rate (impact file, {c[gaf]}; it already includes the capital COLA for Alaska and "
+     "Hawaii). National: 1."),
+    ("COLA", "Operating cost-of-living adjustment", "factor", ("HospCOLA", 1), FACTOR,
+     "Alaska and Hawaii only: multiplies the nonlabor-related portion of the operating amount (FY 2027 IPPS final "
+     "rule, 91 FR 50387; impact file, {c[cola]}). 1 elsewhere. National: 1."),
     ("IME", "Operating IME", "factor", ("HospTCHOP", 0), PERCENT,
      "Operating indirect medical education adjustment, a share of the operating base (impact file, {c[tchop]}). "
      "National: 0. A teaching hospital is one with operating IME above 0."),
@@ -410,7 +415,7 @@ def _hospitals_sheet(wb, hospitals):
             "31.139%%). Not listed: Maryland. %s" % (len(rows), meta["maryland"]))
     columns = list(enumerate(HOSPITAL_COLUMNS, 1))
     return _lookup_sheet(wb, "Hospitals", "FY 2027 IPPS hospitals and their payment factors", header, rows, meta["source"],
-                         [9, 44, 6, 12, 12, 11, 11, 11, 11, 11, 11, 11],
+                         [9, 44, 6, 12, 12, 12, 11, 11, 11, 11, 11, 11, 11],
                          {n: c[2] for n, c in columns if c[2]}, {n: c[3] for n, c in columns if c[3]}, note,
                          {n: c[4].replace("{r}", "{{r}}").format(**HOSPITAL_LETTER) for n, c in columns if c[4]})
 
@@ -521,7 +526,8 @@ def _readme_sheet(wb, doc, hospitals, shares, year):
         ("3. Map: two separate AI passes each chose the ICD-10-PCS code or codes a hospital would report for the same operation, and a typical principal diagnosis. A third pass adjudicated where they disagreed.", None),
         ("4. Group: a deterministic MS-DRG v44 grouper turns each mapping into a DRG family (the with MCC, with CC and without CC/MCC levels).", None),
         ("5. Price: DRG relative weight x (operating base + capital base), from the FY 2027 IPPS correction-notice tables. "
-         "Operating base = standardized amount x (labor share x wage index + 1 - labor share); capital base = capital "
+         "Operating base = standardized amount x (labor share x wage index + (1 - labor share) x COLA, the Alaska/Hawaii "
+         "cost-of-living factor, 1 elsewhere); capital base = capital "
          "federal rate x GAF. IME = operating base x operating IME + capital base x capital IME; DSH the same with the DSH "
          "factors. Outpatient = APC rate x (outpatient labor share x wage index + 1 - outpatient labor share). Inpatient low "
          "and high are the lowest and highest DRG in the family. Gap = outpatient minus inpatient; negative means the "

@@ -40,6 +40,9 @@ export function methodsTables({ hospitals, volume, ascNew, shares, citations, so
 /** Rows for the Methods sources table that the hospital view and the patient share add: {id, label, landing, file}. */
 export const methodsSources = (t) => [...(t.hospitals ? [t.hospitals.source, t.volume.source] : []), ...(t.ascNew ? [t.ascNew.source] : [])];
 
+// FY 2027 IPPS final rule: the Alaska/Hawaii COLA on the nonlabor-related portion of the operating amount.
+const COLA_CITE = '91 FR 50387';
+
 /** The MUP file's count column "by" its CCN and MS-DRG columns. */
 const mupKeys = (v) => `${code(v.columns.count)} by ${code(v.columns.ccn)} and ${code(v.columns.drg)}`;
 
@@ -51,6 +54,7 @@ function factorTable(t, r) {
     ['Hospital name and CCN (state from the CCN’s first two digits)', impact, `${code(c.name)}, ${code(c.ccn)}`],
     ['Wage index (inpatient operating and outpatient)', impact, code(c.wi)],
     ['Capital geographic adjustment factor (GAF)', impact, code(c.gaf)],
+    ['Operating cost-of-living adjustment (Alaska and Hawaii; 1 elsewhere)', impact, code(c.cola)],
     ['Operating IME', impact, code(c.tchop)],
     ['Capital IME', impact, code(c.tchcp)],
     ['Operating DSH', impact, code(c.dshopp)],
@@ -86,10 +90,10 @@ function hospitalSections(t, r) {
   return `<section class="block" aria-labelledby="m-hosp-h">
 <h2 id="m-hosp-h">At a hospital’s rates</h2>
 <p>Two add-ons raise a hospital’s inpatient payment. <strong>IME</strong> is the indirect medical education adjustment, paid to teaching hospitals (${cfr('412.105')}). <strong>DSH</strong> is the disproportionate share hospital adjustment, paid to hospitals that serve many low-income patients (${cfr('412.106')}). The hospital view calls them the teaching and safety-net add-ons; “safety-net” is this site’s word, and CMS’s names are the formal ones.</p>
-<p>Pick a hospital on the <a href="/revenue-at-stake/">Revenue at stake</a> page and every compared card is recomputed in your browser at that hospital’s FY 2027 inpatient and CY 2027 outpatient rates. The national figures are the same formula with each factor at its national value: wage index and GAF of 1, no IME or DSH.</p>
+<p>Pick a hospital on the <a href="/revenue-at-stake/">Revenue at stake</a> page and every compared card is recomputed in your browser at that hospital’s FY 2027 inpatient and CY 2027 outpatient rates. The national figures are the same formula with each factor at its national value: wage index, GAF and COLA of 1, no IME or DSH.</p>
 <ol class="plain steps">
-<li><strong>Operating base</strong> = MS-DRG weight × ${cents(r.operating)} × (labor share × wage index + 1 − labor share). The labor share is ${pct(h.rates.labor_share)} when the wage index is above 1, else ${pct(h.rates.labor_share_le1)}.</li>
-<li><strong>Capital base</strong> = MS-DRG weight × ${cents(r.capital)} × GAF.</li>
+<li><strong>Operating base</strong> = MS-DRG weight × ${cents(r.operating)} × (labor share × wage index + (1 − labor share) × COLA). The labor share is ${pct(h.rates.labor_share)} when the wage index is above 1, else ${pct(h.rates.labor_share_le1)}. The cost-of-living adjustment (COLA) is 1 except in Alaska and Hawaii, where CMS multiplies the nonlabor-related portion by it (${fr(COLA_CITE)}).</li>
+<li><strong>Capital base</strong> = MS-DRG weight × ${cents(r.capital)} × GAF. For Alaska and Hawaii the GAF already includes the capital cost-of-living adjustment.</li>
 <li><strong>IME</strong> = operating base × the operating IME factor + capital base × the capital IME factor.</li>
 <li><strong>DSH</strong> = operating base × the operating DSH factor + capital base × the capital DSH factor. CMS’s operating factor already pays only the empirically justified 25% of DSH; the other 75%, adjusted for the change in the uninsured rate, funds uncompensated care payments, which are left out (below).</li>
 <li><strong>Total</strong> = operating base + capital base + IME + DSH.</li>

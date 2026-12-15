@@ -27,7 +27,7 @@ describe('the files the build ships', () => {
   });
   test('a hospital record: its factors and its 2024 counts for the crosswalk DRGs only', () => {
     const r = recordOf('380009');
-    for (const key of ['wi', 'gaf', 'tchop', 'tchcp', 'dshopp', 'dshcpp', 'caseta44', 'ime_caseta44', 'name', 'state']) assert.equal(r[key], hospitals.hospitals['380009'][key], key);
+    for (const key of ['wi', 'gaf', 'cola', 'tchop', 'tchcp', 'dshopp', 'dshcpp', 'caseta44', 'ime_caseta44', 'name', 'state']) assert.equal(r[key], hospitals.hospitals['380009'][key], key);
     assert.deepEqual(r.v, volume.volume['380009']);
     assert.ok(Object.keys(r.v).every((drg) => volume.meta.drgs.includes(drg)));
     assert.deepEqual(recordOf('400001').v, {}, 'Puerto Rico: no published counts');
@@ -88,7 +88,7 @@ describe('summary strip', () => {
     const view = viewOf('380009');
     const t = text(view.summaryHtml);
     assert.match(t, /^At Ohsu Hospital And Clinics, about half of what a removed procedure loses when billed outpatient is teaching \(IME\) and safety-net \(DSH\) add-ons\./);
-    assert.ok(t.includes('$10,478'), t);
+    assert.ok(t.includes('$10,679'), t);
     assert.ok(t.includes('typical IME and DSH in that lowest DRG (median) $5,156'), t);
     assert.ok(t.includes('822 of 849'), t);
     assert.ok(t.includes('The IME and DSH percentages above are CMS’s operating factors; the capital ones are applied too.'), t);

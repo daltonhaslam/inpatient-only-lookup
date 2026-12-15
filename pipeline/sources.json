@@ -507,6 +507,17 @@
    "sha256": "e6a29421233d0f2155434f1b273ad89de6063672c200d5abf20ca75c74acdca2"
   },
   {
+   "id": "fr-2026-15833",
+   "kind": "fr_text",
+   "published": "2026-08-04",
+   "doc": "2026-15833",
+   "fr": "91 FR 49570",
+   "rule": "CMS-1849-F",
+   "url": "https://www.govinfo.gov/content/pkg/FR-2026-08-04/html/2026-15833.htm",
+   "landing": "https://www.govinfo.gov/app/details/FR-2026-08-04/2026-15833",
+   "sha256": "9ff0c9a6d64e916baf2c8582127481f72e1b6cde9a3403c325d92c2b7e550a4e"
+  },
+  {
    "id": "fr-2018-24243",
    "kind": "fr_text",
    "published": "2018-11-21",
