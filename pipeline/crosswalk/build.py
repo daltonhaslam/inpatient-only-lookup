@@ -219,7 +219,8 @@ def mapping_block(code, rec, inputs):
     return {
         "pcs_sets": [{"codes": [{"code": pcs, "title": ref.pcs[pcs]} for pcs in entry["codes"]], "note": entry.get("note")}
                      for entry in rec["pcs_sets"]],
-        "principal_dx": [{"code": dx["code"], "title": ref.cm[dx["code"]], "condition": dx.get("condition"), "role": dx["role"]}
+        "principal_dx": [{"code": dx["code"], "title": ref.cm[dx["code"]], "condition": dx.get("condition"), "role": dx["role"],
+                          **({"sex": dx["sex"]} if dx.get("sex") else {})}
                          for dx in rec["principal_dx"]],
         "fp": fp,
         "rationale": rationale,

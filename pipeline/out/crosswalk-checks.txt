@@ -20,7 +20,7 @@ ok review batches: 95 batches of at most 10 codes
 ok known cases 32480, 44150, 48150: lobectomy 163-165 vs APC 5183 $3,584.95; colectomy 329-331; Whipple 405-407 for pancreatic cancer
 ok DRG 165 sanity band: national $14,254.31 within $10,000-$25,000 (catches unit errors only)
 info DRG 165 vs the published example: national unadjusted $14,254.31; a published hand-worked lobectomy example is about $20,000; gap $5,745.69 (28.7% lower). Published examples usually include a hospital's wage index, IME and DSH.
-ok no CPT descriptor text: 66079 strings in crosswalk.json and the mapping files, against the CMS descriptors of 922 codes (equal, or 5 consecutive words)
+ok no CPT descriptor text: 66082 strings in crosswalk.json and the mapping files, against the CMS descriptors of 922 codes (equal, or 5 consecutive words)
 info TEAM pairing: 66 combinations overlap TEAM's tables, 33 differ (conditional reassignments; for a reviewer)
     - 0219T: 0RG13J1 x M4722 -> 471-472-473; TEAM lists 429,430
     - 0219T: 0RG13K1 x M4722 -> 471-472-473; TEAM lists 429,430
@@ -55,6 +55,7 @@ info TEAM pairing: 66 combinations overlap TEAM's tables, 33 differ (conditional
     - 27137: 0SPE0JZ+0SRE00A x T84030A -> 463-464-465; TEAM lists 521,522
     - 27138: 0SPR0JZ+0SRR01A x T84030A -> 463-464-465; TEAM lists 521,522
     - 27138: 0SPS0JZ+0SRS01A x T84030A -> 463-464-465; TEAM lists 521,522
+ok families equal CMS's MS-DRG grouper: 1972 PCS set x diagnosis combinations equal CMS's grouper (CMS MS-DRG v44 Java grouper (msdrg-core-44.0.0.3), run 2026-12-15)
 ok hospitals from the impact file: 3032 offered (3075 in the file less 43 in Maryland); 1311 teaching (1327 in the file with TCHOP > 0)
 ok hospital states: from the CCN; agree with the 2024 discharge file for the 2824 hospitals in both
 ok OHSU fixture: DRG 165 $22,116.60 (IME + DSH $6,067.07, operating IME $4,632.08); DRG 163 $51,459.44 (IME + DSH $14,116.45); APC 5183 $3,995.14; 10 cases of DRG 165 $60,670.69 a year; 2024 counts 15/34/11

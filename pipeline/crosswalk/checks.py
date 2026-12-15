@@ -15,6 +15,7 @@ import history
 import parse
 from crosswalk import group as grouper
 from crosswalk import mappings, sources
+from crosswalk.cms_grouper import compare as cms_grouper
 from crosswalk.price import drg_payment
 
 EXPECTED_REMOVALS = {"2026-01-01": 285, "2027-01-01": 637}
@@ -55,7 +56,7 @@ def run(doc, inputs, allow_missing=False):
     report = Report()
     codes = doc["codes"]
     _codes_present(report, codes, inputs)
-    finals = _final_mappings(report, codes, inputs, allow_missing)
+    finals = final_mappings(report, inputs, allow_missing)
     combos = _combinations(finals, inputs.ref)
     _mapped_codes(report, codes, finals, inputs.ref)
     _families(report, codes, finals, combos, inputs.ref)
@@ -69,7 +70,17 @@ def run(doc, inputs, allow_missing=False):
     _drg165(report, inputs.ref)
     _descriptors(report, doc, inputs)
     _team(report, combos)
+    _cms_grouper(report, combos, inputs)
     return report
+
+
+def _cms_grouper(report, combos, inputs):
+    """Every combination's family is exactly the DRGs CMS's official grouper reaches, from the
+    cms-grouper.json beside the adjudications file (data/crosswalk/, or a test fixture's)."""
+    fixture = cms_grouper.load(inputs.adjudications_path.parent / cms_grouper.FIXTURE.name)
+    detail = "%d PCS set x diagnosis combinations equal CMS's grouper%s" % (
+        len(combos), " (%s, run %s)" % (fixture["grouper"], fixture["run"]) if fixture else "")
+    report.check("families equal CMS's MS-DRG grouper", cms_grouper.problems(combos, fixture), detail)
 
 
 def _families_of(entry):
@@ -90,7 +101,7 @@ def _codes_present(report, codes, inputs):
         len(codes), ", ".join("%d removed %s" % (by_date[date], date) for date in EXPECTED_REMOVALS)))
 
 
-def _final_mappings(report, codes, inputs, allow_missing):
+def final_mappings(report, inputs, allow_missing):
     """{code: final record} for the mappable codes that have a valid one."""
     finals, waiting, disagree, invalid = {}, [], [], []
     for code in inputs.mappable:
