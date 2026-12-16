@@ -35,15 +35,28 @@ def expected(results, pcs_codes, dx, sex):
     return found["F"], None
 
 
-def problems(combos, fixture):
+def pin():
+    """The MS-DRG definitions the fixture must have been run for: the pinned source id and its sha256,
+    so a re-post under the same id makes the fixture stale too."""
+    source = sources.SOURCE_OF["load_proc_index"]
+    sha = next(s["sha256"] for s in fetch.load_sources() if s["id"] == source)
+    return {"source": source, "source_sha256": sha}
+
+
+def _pin_text(p):
+    return "%s (sha256 %s)" % (p["source"], (p["source_sha256"] or "none")[:12])
+
+
+def problems(combos, fixture, path=FIXTURE):
     """Problem strings for combos [(code, dx entry, pcs_set entry, group result or error text)]
     whose family is not exactly the DRGs CMS's grouper reaches."""
     if fixture is None:
-        return ["no CMS grouper fixture (%s): run pipeline/crosswalk/cms_grouper/run.py" % FIXTURE.name]
-    pinned = sources.SOURCE_OF["load_proc_index"]
-    if fixture.get("source") != pinned:
-        return ["the CMS grouper fixture is for %s, the build for %s: run CMS's grouper for %s "
-                "(pipeline/crosswalk/cms_grouper/run.py)" % (fixture.get("source"), pinned, pinned)]
+        return ["no CMS grouper fixture at %s: run pipeline/crosswalk/cms_grouper/run.py" % path]
+    want = pin()
+    have = {k: fixture.get(k) for k in want}
+    if have != want:
+        return ["the CMS grouper fixture is for %s, the build for %s: rerun CMS's grouper "
+                "(pipeline/crosswalk/cms_grouper/run.py)" % (_pin_text(have), _pin_text(want))]
     found = []
     for code, dx, entry, result in combos:
         if isinstance(result, str):

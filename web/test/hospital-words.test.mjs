@@ -60,6 +60,9 @@ describe('the add-ons a hospital gets, in words (K1, one place builds them)', ()
     assert.equal(ratesWords(addOnsOf(dsh)), 'wage index and operating DSH');
     assert.equal(ratesWords(addOnsOf(ime)), 'wage index and IME (operating and capital)');
     assert.equal(ratesWords(addOnsOf(capitalIme)), 'wage index, capital IME and DSH');
+    assert.equal(ratesWords(addOnsOf(both), 1.44), 'wage index, cost-of-living adjustment, IME and DSH (operating and capital)');
+    assert.equal(ratesWords([], 1.25), 'wage index and cost-of-living adjustment');
+    assert.equal(ratesWords([]), 'wage index');
     assert.equal(partsWords(addOnsOf(both)), 'IME and DSH each include their capital part');
     assert.equal(partsWords(addOnsOf(dsh)), 'DSH here is operating DSH only');
     assert.equal(partsWords(addOnsOf(capitalIme)), 'IME here is capital IME only; DSH includes its capital part');

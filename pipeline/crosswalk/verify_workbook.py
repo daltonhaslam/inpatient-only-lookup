@@ -290,7 +290,7 @@ def main(argv=None):
         share = rates["labor_share"] if hospital["wi"] > 1 else rates["labor_share_le1"]
         amount = rates["operating"] if hospital["wi"] > 1 else rates["operating_wi_le1"]
         report.line(abs(added - w165["weight"] * amount * (1 - share) * (hospital["cola"] - 1)) < 1e-6,
-                    "%s: the COLA adds %.2f to DRG 165's operating base, the nonlabor portion x (COLA - 1)" % (label, added))
+                    "%s: in price.py, which the rows above hold the workbook to, the COLA adds %.2f to DRG 165's operating base, the nonlabor portion x (COLA - 1)" % (label, added))
         report.clean(label, values)
     finally:
         shutil.rmtree(folder)

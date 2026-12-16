@@ -3,8 +3,8 @@
 
 python3 pipeline/crosswalk/cms_grouper/run.py      (needs CMS_GROUPER_HOME; see README.md)
 
-Writes data/crosswalk/cms-grouper.json: {"grouper", "source", "run", "results": {key: {"F": [drg...],
-"M": [drg...]}}}, key as compare.key(). Standard library only.
+Writes data/crosswalk/cms-grouper.json: {"grouper", "source", "source_sha256", "run", "results": {key: {"F": [drg...],
+"M": [drg...]}}}, key as compare.key(). Needs the pipeline's own Python packages (openpyxl), as build.py does.
 """
 import datetime
 import os
@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent.parent))
 
 import fetch                                 # noqa: E402
-from crosswalk import build, checks, sources # noqa: E402
+from crosswalk import build, checks          # noqa: E402
 from crosswalk.cms_grouper import compare     # noqa: E402
 
 GROUPER = "CMS MS-DRG v44 Java grouper (msdrg-core-44.0.0.3)"
@@ -59,7 +59,7 @@ def main():
     if not home:
         sys.exit("set CMS_GROUPER_HOME (see pipeline/crosswalk/cms_grouper/README.md)")
     combos = combinations()
-    doc = {"grouper": GROUPER, "source": sources.SOURCE_OF["load_proc_index"], "run": datetime.date.today().isoformat(),
+    doc = {"grouper": GROUPER, **compare.pin(), "run": datetime.date.today().isoformat(),
            "results": run_grouper(Path(home).expanduser(), combos)}
     fetch.write_json(compare.FIXTURE, doc, indent=0, sort_keys=True)
     print("Grouped %d combinations; wrote %s" % (len(combos), compare.FIXTURE))

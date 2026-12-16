@@ -76,11 +76,14 @@ def run(doc, inputs, allow_missing=False):
 
 def _cms_grouper(report, combos, inputs):
     """Every combination's family is exactly the DRGs CMS's official grouper reaches, from the
-    cms-grouper.json beside the adjudications file (data/crosswalk/, or a test fixture's)."""
-    fixture = cms_compare.load(inputs.adjudications_path.parent / cms_compare.FIXTURE.name)
+    cms-grouper.json beside the adjudications file (a test fixture's), else data/crosswalk/'s."""
+    path = inputs.adjudications_path.parent / cms_compare.FIXTURE.name
+    if not path.exists():
+        path = cms_compare.FIXTURE
+    fixture = cms_compare.load(path)
     detail = "%d PCS set x diagnosis combinations equal CMS's grouper%s" % (
         len(combos), " (%s, run %s)" % (fixture["grouper"], fixture["run"]) if fixture else "")
-    report.check("families equal CMS's MS-DRG grouper", cms_compare.problems(combos, fixture), detail)
+    report.check("families equal CMS's MS-DRG grouper", cms_compare.problems(combos, fixture, path), detail)
 
 
 def _families_of(entry):

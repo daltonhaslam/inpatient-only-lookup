@@ -4,7 +4,7 @@ import unittest
 import fetch
 from crosswalk.cms_grouper import compare
 
-FIXTURE = {"grouper": "test", "source": "msdrg-v44", "run": "2026-12-15", "results": {
+FIXTURE = {"grouper": "test", **compare.pin(), "run": "2026-12-15", "results": {
     "0BTC0ZZ|C3411": {"F": ["163", "164", "165"], "M": ["163", "164", "165"]},
     "0TSC0ZZ|N393": {"F": ["748"], "M": ["662", "663", "664"]},
 }}
@@ -40,7 +40,13 @@ class Problems(unittest.TestCase):
         stale = dict(FIXTURE, source="msdrg-v43")
         found = compare.problems([combo(["0BTC0ZZ"], "C3411", ["163", "164", "165"])], stale)
         self.assertEqual(len(found), 1)
-        self.assertIn("for msdrg-v43, the build for msdrg-v44", found[0])
+        self.assertIn("for msdrg-v43 (sha256", found[0])
+
+    def test_a_re_post_of_the_same_definitions_fails(self):
+        stale = dict(FIXTURE, source_sha256="0" * 64)
+        found = compare.problems([combo(["0BTC0ZZ"], "C3411", ["163", "164", "165"])], stale)
+        self.assertEqual(len(found), 1)
+        self.assertIn("for msdrg-v44 (sha256 000000000000)", found[0])
 
     def test_sex(self):
         self.assertEqual(compare.problems([combo(["0TSC0ZZ"], "N393", ["748"], "F")], FIXTURE), [])

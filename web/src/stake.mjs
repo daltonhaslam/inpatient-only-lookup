@@ -291,7 +291,7 @@ ${draft()}
 <section class="block" aria-labelledby="m-nat-h">
 <h2 id="m-nat-h">National, unadjusted</h2>
 <p>Every dollar figure here is a national amount with no hospital-specific adjustment: ${esc(r.adjusters)}. A hospital’s own inpatient payment is usually higher. Its wage index adjusts the labor share of the operating amount, and teaching (IME) and disproportionate-share (DSH) add-ons raise it further. Published hand-worked examples, such as a figure of about $20,000 for a lobectomy, may include those adjustments. The figures here include none of them.${formula}</p>
-<p>Outpatient payments are wage-adjusted too${hospital ? ` (${pct(hospital.opps_labor_share, { trim: true })} of the rate)` : ''}, but get no IME or DSH add-on. ${stake.xlsx ? 'The Excel download has an Inputs tab where you can enter your own wage index, IME and DSH; every amount recalculates.' : ''}</p>${hospital ? `
+<p>Outpatient payments are wage-adjusted too${hospital ? ` (${pct(hospital.opps_labor_share, { trim: true })} of the rate)` : ''}, but get no IME or DSH add-on. ${stake.xlsx ? 'The Excel download has an Inputs tab where you can enter your own wage index, IME and DSH (and cost-of-living adjustment in Alaska and Hawaii); every amount recalculates.' : ''}</p>${hospital ? `
 <p>Pick a hospital on the <a href="${ROOT}">Revenue at stake</a> page to see every card at that hospital’s rates; how is below.</p>` : ''}
 </section>
 ${ctx.methods ? `\n${hospitalMethods(ctx.methods, r)}\n` : ''}
@@ -327,7 +327,7 @@ ${guardrail(stake)}
 <ol class="plain steps">
 <li>Pull your Medicare inpatient claims from the last year or two with an ICD-10-PCS procedure code listed on these cards.</li>
 <li>Count which MS-DRG each claim grouped to. That is your own distribution within the family, CC and MCC included.</li>
-<li>Weight the DRG amounts by that distribution, using your own wage index, IME and DSH (the Excel Inputs tab does this arithmetic).</li>
+<li>Weight the DRG amounts by that distribution, using your own wage index, IME and DSH, plus the cost-of-living adjustment in Alaska and Hawaii (the Excel Inputs tab does this arithmetic).</li>
 <li>Compare with the outpatient APC rate adjusted by your wage index, for the cases that could have been outpatient under the two-midnight rule.</li>
 </ol>
 <p>If you do, and you can share only totals (no patient information), a correction through <a href="${ROOT}help-review/">Help review</a> improves the estimate for everyone.</p>

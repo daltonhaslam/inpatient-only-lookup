@@ -80,6 +80,7 @@ describe('facts line', () => {
     assert.equal(facts(hospitals.hospitals['010005']), `Not a teaching hospital · DSH ${(hospitals.hospitals['010005'].dshopp * 100).toFixed(1)}% · wage index ${hospitals.hospitals['010005'].wi.toFixed(2)}`);
     assert.equal(facts(hospitals.hospitals['030107']), `Not a teaching hospital · No DSH · wage index ${hospitals.hospitals['030107'].wi.toFixed(2)}`);
     assert.match(facts(hospitals.hospitals['110165']), /^Capital IME only · /);
+    assert.match(facts(hospitals.hospitals['020024']), / · cost-of-living 1\.44$/);
   });
 });
 

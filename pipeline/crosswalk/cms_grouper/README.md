@@ -7,7 +7,8 @@ The build then compares against that file with the standard library alone.
 
 Run it:
 - each October, when the grouper version changes. The fixture records the MS-DRG definitions it was run for
-  (`source`, the `sources.json` id, e.g. `msdrg-v44`); the build fails once the pinned definitions move on;
+  (`source`, the `sources.json` id, e.g. `msdrg-v44`, and `source_sha256`, its pinned hash); the build fails once
+  the pinned definitions move on, a re-post under the same id included;
 - after any change to a mapping, an adjudication or `group.py` that adds a combination. The build names any
   combination missing from the fixture and stops.
 

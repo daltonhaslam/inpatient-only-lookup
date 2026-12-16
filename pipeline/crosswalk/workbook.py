@@ -66,7 +66,7 @@ ADDON_CASES = ("Which cases carry add-ons: IME is paid on traditional Medicare a
 CEILING = ("A ceiling, not a forecast: it counts every {year} case in those MS-DRGs, not only the removed procedure, "
            "and not only the cases that could have been outpatient.")
 # The CCN status line beside the Hospital CCN cell.
-NATIONAL_STATUS = "National: no hospital. Type a CCN to apply its wage index, IME and DSH."
+NATIONAL_STATUS = "National: no hospital. Type a CCN to apply its wage index, COLA, IME and DSH."
 NATIONAL_FALLBACK = "Using national values."
 NOT_FOUND = "CCN not found on the Hospitals tab. " + NATIONAL_FALLBACK
 
@@ -438,7 +438,7 @@ def _inputs_sheet(wb, doc, hospitals):
     tables = {"rates": doc["meta"]["rates"], "hospitals": meta}
     ws["A1"], ws["A1"].font = "Inputs: change the yellow cells", Font(bold=True, size=13)
     ws["A2"] = ("Blank is national and unadjusted, which is how the site headlines every figure. Type a hospital's CCN to "
-                "use its FY 2027 wage index, GAF, IME and DSH from the Hospitals tab; a value in 'Your value' overrides "
+                "use its FY 2027 wage index, GAF, COLA, IME and DSH from the Hospitals tab; a value in 'Your value' overrides "
                 "that one factor. The Crosswalk and Per year tabs recalculate. " + BADGE + ".")
     ws["A4"] = "Hospital CCN (blank = national)"
     ws["B4"].fill, ws["B4"].number_format = INPUT_FILL, "@"

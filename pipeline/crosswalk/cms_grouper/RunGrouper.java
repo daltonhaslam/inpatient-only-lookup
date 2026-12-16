@@ -49,7 +49,9 @@ public class RunGrouper {
           if (out.isEmpty()) { System.out.println(f[0] + "\t" + sex + "\t" + p[0] + "\tNOOUTPUT\t\tNOOUTPUT"); continue; }
           MsdrgOutputData d = out.get();
           System.out.println(String.join("\t", f[0], sex.toString(), p[0],
-              String.format("%03d", d.getFinalDrg().getValue()), String.valueOf(d.getFinalMdc().getValue()),
+              // A claim CMS cannot group may carry no final DRG or MDC: print "-" so run.py reports its GRC.
+              d.getFinalDrg() == null ? "-" : String.format("%03d", d.getFinalDrg().getValue()),
+              d.getFinalMdc() == null ? "-" : String.valueOf(d.getFinalMdc().getValue()),
               String.valueOf(d.getFinalGrc())));
         }
       }
