@@ -223,6 +223,25 @@ class NationalMode(unittest.TestCase):
         exposure_checks._national(report, self.doc(14254.32))
         self.assertEqual(report.failures, 1)
 
+    def test_alaska_and_hawaii_cola_multiplies_the_nonlabor_portion_only(self):
+        # 91 FR 50387; wage index 1 or below: Table 1B amount, labor share 0.62.
+        plain = hospital_drg_payment(1.0, dict(NATIONAL, wi=0.9), RATES)
+        cola = hospital_drg_payment(1.0, dict(NATIONAL, wi=0.9, cola=1.44), RATES)
+        nonlabor = RATES["operating_wi_le1"] * (1 - RATES["labor_share_le1"])
+        self.assertAlmostEqual(cola["operating"] - plain["operating"], nonlabor * 0.44, places=9)
+        self.assertEqual(cola["capital"], plain["capital"])      # the GAF already carries the capital COLA
+
+    def test_committed_alaska_and_hawaii_anchors(self):
+        # The 2026-12-14 tie-out's figures: DRG 165 operating with IME and DSH.
+        doc = fetch.read_json(fetch.ROOT / "pipeline" / "derived" / exposure.HOSPITALS)
+        weight = doc["meta"]["drg_weights"]["165"]
+        for ccn, cola, expected in (("020024", 1.44, 16706.99), ("120001", 1.25, 17971.30)):
+            hospital = doc["hospitals"][ccn]
+            paid = hospital_drg_payment(weight, hospital, doc["meta"]["rates"])
+            self.assertEqual(hospital["cola"], cola)
+            self.assertEqual(round(paid["operating"] + paid["ime_operating"] + paid["dsh_operating"], 2), expected)
+        self.assertEqual(sum(1 for h in doc["hospitals"].values() if h["cola"] != 1), 19)
+
     def test_a_hospital_with_no_ime_or_dsh_has_zero_add_ons(self):
         paid = hospital_drg_payment(1.9294, dict(NATIONAL, wi=1.1907, gaf=1.12), RATES)
         self.assertEqual((paid["ime"], paid["dsh"], paid["addons"]), (0.0, 0.0, 0.0))
@@ -271,7 +290,7 @@ class HospitalRates(unittest.TestCase):
 
 
 class HospitalsCheck(unittest.TestCase):
-    ROW = {"name": "A", "state": "OR", "wi": 1.0, "gaf": 1.0, "tchop": 0.1, "tchcp": 0.0, "dshopp": 0.0, "dshcpp": 0.0,
+    ROW = {"name": "A", "state": "OR", "wi": 1.0, "gaf": 1.0, "cola": 1.0, "tchop": 0.1, "tchcp": 0.0, "dshopp": 0.0, "dshcpp": 0.0,
            "caseta44": 10.0, "ime_caseta44": None, "type": 0}
 
     def check(self, impact, table=None):

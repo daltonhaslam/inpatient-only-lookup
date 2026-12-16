@@ -28,6 +28,7 @@ SOURCE_OF = {
     "load_clusters": "msdrg-v44",          # Appendix E, Part 2
     "load_non_or_combos": "msdrg-v44",     # Appendix E, Part 3
     "load_joint_sites": "msdrg-v44",       # DRG 461-462 site lists in mdcs_08_11.txt
+    "load_logic_lists": "msdrg-v44",       # C.D.E. and Total Ankle Replacement lists in mdcs_*.txt
     "load_hierarchy": "msdrg-v44",         # Appendix D
     "load_unrelated": "msdrg-v44",         # Appendix F (and Appendix E for the OR designation)
     "load_dx_mdc": "msdrg-v44",            # "MDC nn Assignment of Diagnosis Codes" in mdcs_*.txt
@@ -49,7 +50,7 @@ MDC_FILES = ("mdcs_00_07", "mdcs_08_11", "mdcs_12_21", "mdcs_22_25")
 # MDC 24 (multiple significant trauma) is assigned from several diagnoses, so it has no list.
 ASSIGNED_MDCS = {"%02d" % n for n in range(1, 24)} | {"25"}
 ADDENDUM_A = r"addendum[ _-]*a(?![a-z])"
-ASC_AA = r"asc[ _-]*aa(?![a-z])"
+ASC_AA = r"(?:asc|addend(?:a|um))[ _-]*aa(?![a-z])"   # "ASC AA", "Addendum AA" or "Addenda AA" (CY2027 re-post of 2026-11-18)
 cached = functools.lru_cache(maxsize=None)
 
 
@@ -439,6 +440,37 @@ def load_joint_sites():
     if sorted(sites) != sorted(_JOINT_SITES) or not all(sites.values()):
         raise parse.ParseError("DRG 461-462: sites %s, expected %s" % (sorted(sites), sorted(_JOINT_SITES)))
     return sites
+
+
+# Code lists that one column of a v44 logic table names: (key, file, the DRG title line the list
+# follows, the list's heading). C.D.E. decides 411-413 vs 414-419 within the Cholecystectomy table;
+# Total Ankle Replacement sends 469-470 to 469 at every severity.
+_LOGIC_LISTS = (
+    ("cde", "mdcs_00_07", r"^DRG 419 Laparoscopic Cholecystectomy without C\.D\.E\.", "C.D.E."),
+    ("total_ankle", "mdcs_08_11", r"^DRG 470 Major Hip and Knee Joint Replacement", "TOTAL ANKLE REPLACEMENT"),
+)
+
+
+@cached
+def load_logic_lists():
+    """{key: frozenset of PCS codes} for the v44 logic-table columns in _LOGIC_LISTS, read from the
+    Definitions Manual (mdcs_*.txt): the list under its heading after its DRG table, up to the next
+    line that is neither a code, blank, nor "OPERATING ROOM PROCEDURES"."""
+    lists = {}
+    for key, name, anchor, heading in _LOGIC_LISTS:
+        lines = _lines(SOURCE_OF["load_logic_lists"], r"^%s\.txt$" % name)
+        start = _find(lines, re.escape(heading) + r"\s*$", _find(lines, anchor, what=anchor), heading)
+        codes = set()
+        for line in lines[start + 1:]:
+            match = re.match(r"^  (%s) +\S" % PCS, line)
+            if match:
+                codes.add(match.group(1))
+            elif line.strip() and line.strip() != "OPERATING ROOM PROCEDURES":
+                break
+        if not codes:
+            raise parse.ParseError("%s list: no codes under %r" % (key, heading))
+        lists[key] = frozenset(codes)
+    return lists
 
 
 @cached

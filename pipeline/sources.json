@@ -507,6 +507,17 @@
    "sha256": "e6a29421233d0f2155434f1b273ad89de6063672c200d5abf20ca75c74acdca2"
   },
   {
+   "id": "fr-2026-15833",
+   "kind": "fr_text",
+   "published": "2026-08-04",
+   "doc": "2026-15833",
+   "fr": "91 FR 49570",
+   "rule": "CMS-1849-F",
+   "url": "https://www.govinfo.gov/content/pkg/FR-2026-08-04/html/2026-15833.htm",
+   "landing": "https://www.govinfo.gov/app/details/FR-2026-08-04/2026-15833",
+   "sha256": "9ff0c9a6d64e916baf2c8582127481f72e1b6cde9a3403c325d92c2b7e550a4e"
+  },
+  {
    "id": "fr-2018-24243",
    "kind": "fr_text",
    "published": "2018-11-21",
@@ -580,10 +591,10 @@
    "kind": "asc_addendum_aa",
    "cy": 2027,
    "rule": "CMS-1850-FC",
-   "url": "https://www.cms.gov/files/zip/2027-fr-addendum-aa-bb-dd1-dd2-ee-ff-updated-11-10-2026.zip",
+   "url": "https://www.cms.gov/files/zip/2027-fr-addendum-aa-bb-dd1-dd2-ee-ff-updated-11-19-2026.zip",
    "landing": "https://www.cms.gov/medicare/payment/prospective-payment-systems/ambulatory-surgical-center-asc/asc-regulations-and-notices/cms-1850-fc",
-   "sha256": "76b8fe855fbaa0e678ca9f7ea3f8c9886b04f9b0c0b765f55ff6f69e69fa1bcb",
-   "note": "CY2027 ASC final Addenda AA (covered surgical procedures with payment indicator, weight, rate), BB, DD1, DD2, EE, FF; updated 2026-11-10. Carries CPT short descriptors, so keep in gitignored data/raw/."
+   "sha256": "6d9ff6a5078b1f8c1ebaf62668fa15764926ab28445d2081a89193a09343f51c",
+   "note": "CY2027 ASC final Addenda AA (covered surgical procedures with payment indicator, weight, rate), BB, DD1, DD2, EE, FF; re-posted 2026-11-18 (file named updated-11-19; the 11-10 address now redirects to it). The re-post adds four packaged (N1) Category III codes, none on the removal list. Carries CPT short descriptors, so keep in gitignored data/raw/."
   },
   {
    "id": "addenda-2027-proposed",

@@ -67,11 +67,11 @@ export const addOnName = (addOns) => addOns.map((a) => (a.side === 'capital' ? a
 /**
  * The fine print's factors: "wage index, IME and DSH (operating and capital)" when every add-on has both
  * parts, else each one-sided add-on by its side: "wage index and operating DSH", "wage index, capital IME
- * and DSH".
+ * and DSH". An Alaska or Hawaii hospital (cola not 1) adds "cost-of-living adjustment" after the wage index.
  */
-export function ratesWords(addOns) {
-  const both = addOns.every((a) => a.side === 'both');
-  return `${series(['wage index', ...addOns.map((a) => a.label)])}${both ? ' (operating and capital)' : ''}`;
+export function ratesWords(addOns, cola = 1) {
+  const both = addOns.length > 0 && addOns.every((a) => a.side === 'both');
+  return `${series(['wage index', ...(cola !== 1 ? ['cost-of-living adjustment'] : []), ...addOns.map((a) => a.label)])}${both ? ' (operating and capital)' : ''}`;
 }
 
 /**

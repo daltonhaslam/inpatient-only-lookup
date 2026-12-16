@@ -1020,6 +1020,12 @@
    "quote": "The OPPS labor-related share is 60 percent of the national OPPS payment.",
    "cite": "91 FR 70328",
    "source": "fr-2026-22739"
+  },
+  "IPPS27-COLA": {
+   "claim": "FY2027 IPPS: Alaska and Hawaii hospitals' nonlabor-related portion of the operating standardized amount is multiplied by a cost-of-living adjustment factor",
+   "quote": "To account for higher nonlabor-related costs for these two States, we multiply the nonlabor-related portion of the standardized amount for hospitals in Alaska and Hawaii by an adjustment factor.",
+   "cite": "91 FR 50387",
+   "source": "fr-2026-15833"
   }
  }
 }

@@ -1,13 +1,13 @@
 {
- "revenue-at-stake/index.html": "933658308885cc221a41f47809462931c52fbededcb7824bc1782ce1929403a7",
- "revenue-at-stake/help-review/index.html": "c82929bb46e995e270a47dd307b35372fc5e43ad5b6f155cd50924b9530d986f",
- "revenue-at-stake/methods/index.html": "be58627c67218a0b0d770095df38b25b751d17f7181441e88dfff77283aeff74",
+ "revenue-at-stake/index.html": "c59d5973f314f5ccec96df3a3b4c52f08f4bd48c1308e53073ccb07adf7e8378",
+ "revenue-at-stake/help-review/index.html": "ed52d87fc6121c8a069a3748701c6ff2bc31866adab617af238d81154612c89f",
+ "revenue-at-stake/methods/index.html": "e9334f1a37c3022b55b18466875370a786aa388382c3a46c099ba9d2740eef79",
  "index.html": "5013d75676e7bb54e17a2814a5cae059cc0c3a51d20346ec9b045732dcd9cf47",
- "code/*/index.html (1861 pages)": "8a7f1c4bca71b1f51eb28759b08f942c50896ca4caddbdad0bd05a93104e920a",
+ "code/*/index.html (1861 pages)": "a4752bd8969afcde0588874fe1a130802ca045071732e57da83a69ff02ffb550",
  "code pages: share line and hospital link (849 compared codes)": "afcdf970cf8eb84e4e7c97144b65f59c2f5d4dde9322ca7b2e12c93c0cb39989",
- "data/stake.0ecc1010a2.json": "0ecc1010a27328198d1a3878be18f358ef511474930a9b07e652cba9f31508f4",
- "data/revenue-at-stake.csv": "ad2b23951a8f8997ed4e8fb64fc54fcc9c1bd9bd62b34ecba503c5ea35c932e3",
- "data/revenue-at-stake.csv: patient-share columns (opps, asc, asc more)": "ac4448c53f8c188424f4fc252c06bb1b9e6c4ecfdf3018ef9c710b32d3be7906",
- "data/revenue-at-stake.xlsx": "68649e39528aa2b2093c64e9ba62c518c5f7712ef2b599838aa2789e36adfe81",
- "browser cards, national (stake-card.mjs card, detail off)": "d5c1839de9956188ac4b8ffa9c7f28e28e09411d27e53257dd209d28aaecfe7e"
+ "data/stake.2460cc82fc.json": "2460cc82fc0b98d46019926598ed382485f61a12d2c7c7a8762c0802e3ed1b2a",
+ "data/revenue-at-stake.csv": "243acd31a70588a41e9436bd1efdc121c6de25a8324b73cd8dd2267b39d7947a",
+ "data/revenue-at-stake.csv: patient-share columns (opps, asc, asc more)": "cefc165977b144ceb10b4b733bda486ef2ab61032f59ae36ba478a333956f105",
+ "data/revenue-at-stake.xlsx": "fc17ee09099d07a78b20e9da01f0da8243c51bb3118dfce37dc6915f27fa7a8a",
+ "browser cards, national (stake-card.mjs card, detail off)": "6b5048d3e94faaa4c82085995099888d867cc2a7e2d381f3494727df982e36ed"
 }

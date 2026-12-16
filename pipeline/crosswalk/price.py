@@ -6,11 +6,11 @@ IME, DSH, outlier or other hospital-specific adjuster is applied, so published e
 include a hospital's adjusters run higher.
 
 hospital_drg_payment and hospital_outpatient are the same payments at one hospital (wage index,
-capital GAF, IME and DSH from the FY 2027 impact file): the reference the browser's hospital view
+capital GAF, Alaska/Hawaii COLA, IME and DSH from the FY 2027 impact file): the reference the browser's hospital view
 and the build's checks are held to.
 """
 # The hospital factors hospital_drg_payment reads (keys of an impact-file row, exposure_sources).
-PAYMENT_FACTORS = ("wi", "gaf", "tchop", "tchcp", "dshopp", "dshcpp")
+PAYMENT_FACTORS = ("wi", "gaf", "cola", "tchop", "tchcp", "dshopp", "dshcpp")
 
 
 def drg_payment(drg, ref):
@@ -21,24 +21,26 @@ def drg_payment(drg, ref):
     return round(ref.table5[drg]["weight"] * (rates["operating_wi_gt1"] + rates["capital"]), 2)
 
 
-# A hospital with no adjustment: what the national figure assumes (wage index and GAF 1, no add-ons).
-NATIONAL = {**dict.fromkeys(PAYMENT_FACTORS, 0.0), "wi": 1.0, "gaf": 1.0}
+# A hospital with no adjustment: what the national figure assumes (wage index, GAF and COLA 1, no add-ons).
+NATIONAL = {**dict.fromkeys(PAYMENT_FACTORS, 0.0), "wi": 1.0, "gaf": 1.0, "cola": 1.0}
 
 
 def hospital_drg_payment(weight, hospital, rates):
     """The FY2027 IPPS payment for an MS-DRG of this weight at a hospital, unrounded.
 
-    hospital has the impact file's factors (wi, gaf, tchop, tchcp, dshopp, dshcpp); rates is
+    hospital has the impact file's factors (wi, gaf, cola, tchop, tchcp, dshopp, dshcpp); rates is
     crosswalk.json meta.rates. Operating base = weight x standardized amount x (labor share x
-    wage index + 1 - labor share), from Table 1A when the wage index is above 1, else 1B; capital
-    base = weight x capital rate x GAF; IME and DSH are each base times the hospital's operating
-    and capital factor. Uncompensated care, outliers, VBP/HRRP/HACRP and hospital-specific rates
+    wage index + (1 - labor share) x COLA), from Table 1A when the wage index is above 1, else 1B.
+    COLA is 1 except in Alaska and Hawaii, where CMS multiplies the nonlabor-related portion by it
+    (FY 2027 IPPS final rule, 91 FR 50387; impact file "Cost of Living Adjustment"). Capital
+    base = weight x capital rate x GAF (the impact file's GAF already includes the capital COLA);
+    IME and DSH are each base times the hospital's operating and capital factor. Uncompensated care, outliers, VBP/HRRP/HACRP and hospital-specific rates
     are left out. Round only what is shown; total is the unrounded sum.
     """
     wi = hospital["wi"]
     standardized, share = ((rates["operating"], rates["labor_share"]) if wi > 1
                            else (rates["operating_wi_le1"], rates["labor_share_le1"]))
-    operating = weight * standardized * (share * wi + 1 - share)
+    operating = weight * standardized * (share * wi + (1 - share) * hospital["cola"])
     capital = weight * rates["capital"] * hospital["gaf"]
     paid = {"operating": operating, "capital": capital,
             "ime_operating": operating * hospital["tchop"], "ime_capital": capital * hospital["tchcp"],

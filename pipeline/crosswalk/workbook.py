@@ -66,7 +66,7 @@ ADDON_CASES = ("Which cases carry add-ons: IME is paid on traditional Medicare a
 CEILING = ("A ceiling, not a forecast: it counts every {year} case in those MS-DRGs, not only the removed procedure, "
            "and not only the cases that could have been outpatient.")
 # The CCN status line beside the Hospital CCN cell.
-NATIONAL_STATUS = "National: no hospital. Type a CCN to apply its wage index, IME and DSH."
+NATIONAL_STATUS = "National: no hospital. Type a CCN to apply its wage index, COLA, IME and DSH."
 NATIONAL_FALLBACK = "Using national values."
 NOT_FOUND = "CCN not found on the Hospitals tab. " + NATIONAL_FALLBACK
 
@@ -83,18 +83,18 @@ CROSSWALK_COLUMNS = [
     ("APC title", 34), ("Outpatient rate", 14), ("ASC rate", 13), ("Family #", 9),
     ("Condition / principal dx", 40), ("ICD-10-CM", 36), ("MDC", 6), ("DRG family", 52), ("Basis", 14),
     ("Inpatient low", 14), ("Inpatient high", 14), ("IME + DSH low", 14), ("IME + DSH high", 14),
-    ("Gap low", 14), ("Gap high", 14), (ASC_SHARE, 14), (OPPS_SHARE, 16), (ASC_MORE, 11),
+    ("Outpatient minus highest DRG", 16), ("Outpatient minus lowest DRG", 16), (ASC_SHARE, 14), (OPPS_SHARE, 16), (ASC_MORE, 11),
     ("Tier", 6), ("Review status", 22), ("Caveat", 60)]
 HELPER_FIRST = len(CROSSWALK_COLUMNS) + 1       # DRG number helper columns follow the visible ones
 COL = {name: n for n, (name, _) in enumerate(CROSSWALK_COLUMNS, 1)}
 DOLLAR_COLUMNS = ("Outpatient rate", "ASC rate", "Inpatient low", "Inpatient high", "IME + DSH low", "IME + DSH high",
-                  "Gap low", "Gap high", ASC_SHARE, OPPS_SHARE)
+                  "Outpatient minus highest DRG", "Outpatient minus lowest DRG", ASC_SHARE, OPPS_SHARE)
 
 # The IPPS payment for one unit of DRG weight, over the Inputs names (spec § Per-case math):
-# operating base = OpStd x (LaborShare x WageIndex + 1 - LaborShare), capital base = CapRate x CapGAF;
+# operating base = OpStd x (LaborShare x WageIndex + (1 - LaborShare) x COLA), capital base = CapRate x CapGAF;
 # IME and DSH are each base times the hospital's operating and capital factor. Computed once on the
 # Inputs tab; the DRG weights and Per year tabs multiply it by each DRG's weight.
-OPERATING = "OpStd*(LaborShare*WageIndex+1-LaborShare)"
+OPERATING = "OpStd*(LaborShare*WageIndex+(1-LaborShare)*COLA)"
 CAPITAL = "CapRate*CapGAF"
 PER_WEIGHT = [  # (name, label, formula)
     ("PerWeightTotal", "Payment per unit of DRG weight", "%s*(1+IME+DSH)+%s*(1+CapIME+CapDSH)" % (OPERATING, CAPITAL)),
@@ -108,6 +108,7 @@ HOSPITAL_COLUMNS = [
     ("ccn", "CCN", "HospCCN", "@", None), ("name", "Name", "HospName", None, None),
     ("state", "State", "HospState", None, None),
     ("wi", "Wage index ({wi})", "HospWI", FACTOR, None), ("gaf", "Capital GAF ({gaf})", "HospGAF", FACTOR, None),
+    ("cola", "Operating COLA ({cola})", "HospCOLA", FACTOR, None),
     ("tchop", "Operating IME ({tchop})", "HospTCHOP", PERCENT, None),
     ("tchcp", "Capital IME ({tchcp})", "HospTCHCP", PERCENT, None),
     ("dshopp", "Operating DSH ({dshopp})", "HospDSHOPP", PERCENT, None),
@@ -128,7 +129,11 @@ INPUTS = [
     ("WageIndex", "Wage index", "factor", ("HospWI", 1), FACTOR,
      "FY 2027 IPPS wage index (impact file, {c[wi]}). National: 1, unadjusted."),
     ("CapGAF", "Capital geographic adjustment factor", "factor", ("HospGAF", 1), FACTOR,
-     "Applied to the capital rate (impact file, {c[gaf]}). National: 1."),
+     "Applied to the capital rate (impact file, {c[gaf]}; it already includes the capital COLA for Alaska and "
+     "Hawaii). National: 1."),
+    ("COLA", "Operating cost-of-living adjustment", "factor", ("HospCOLA", 1), FACTOR,
+     "Alaska and Hawaii only: multiplies the nonlabor-related portion of the operating amount (FY 2027 IPPS final "
+     "rule, 91 FR 50387; impact file, {c[cola]}). 1 elsewhere. National: 1."),
     ("IME", "Operating IME", "factor", ("HospTCHOP", 0), PERCENT,
      "Operating indirect medical education adjustment, a share of the operating base (impact file, {c[tchop]}). "
      "National: 0. A teaching hospital is one with operating IME above 0."),
@@ -296,8 +301,8 @@ def _crosswalk_sheet(wb, doc, shares):
                 ws.cell(row=r, column=COL[low], value="=MIN(%s)" % amounts)
                 ws.cell(row=r, column=COL[high], value="=MAX(%s)" % amounts)
             rate, low, high = (("%s%d" % (letter[n], r)) for n in ("Outpatient rate", "Inpatient low", "Inpatient high"))
-            ws.cell(row=r, column=COL["Gap low"], value='=IF(%s="","",%s-%s)' % (rate, rate, high))
-            ws.cell(row=r, column=COL["Gap high"], value='=IF(%s="","",%s-%s)' % (rate, rate, low))
+            ws.cell(row=r, column=COL["Outpatient minus highest DRG"], value='=IF(%s="","",%s-%s)' % (rate, rate, high))
+            ws.cell(row=r, column=COL["Outpatient minus lowest DRG"], value='=IF(%s="","",%s-%s)' % (rate, rate, low))
         for name in DOLLAR_COLUMNS:
             ws.cell(row=r, column=COL[name]).number_format = CURRENCY
     last = ws.max_row
@@ -410,7 +415,7 @@ def _hospitals_sheet(wb, hospitals):
             "31.139%%). Not listed: Maryland. %s" % (len(rows), meta["maryland"]))
     columns = list(enumerate(HOSPITAL_COLUMNS, 1))
     return _lookup_sheet(wb, "Hospitals", "FY 2027 IPPS hospitals and their payment factors", header, rows, meta["source"],
-                         [9, 44, 6, 12, 12, 11, 11, 11, 11, 11, 11, 11],
+                         [9, 44, 6, 12, 12, 12, 11, 11, 11, 11, 11, 11, 11],
                          {n: c[2] for n, c in columns if c[2]}, {n: c[3] for n, c in columns if c[3]}, note,
                          {n: c[4].replace("{r}", "{{r}}").format(**HOSPITAL_LETTER) for n, c in columns if c[4]})
 
@@ -433,7 +438,7 @@ def _inputs_sheet(wb, doc, hospitals):
     tables = {"rates": doc["meta"]["rates"], "hospitals": meta}
     ws["A1"], ws["A1"].font = "Inputs: change the yellow cells", Font(bold=True, size=13)
     ws["A2"] = ("Blank is national and unadjusted, which is how the site headlines every figure. Type a hospital's CCN to "
-                "use its FY 2027 wage index, GAF, IME and DSH from the Hospitals tab; a value in 'Your value' overrides "
+                "use its FY 2027 wage index, GAF, COLA, IME and DSH from the Hospitals tab; a value in 'Your value' overrides "
                 "that one factor. The Crosswalk and Per year tabs recalculate. " + BADGE + ".")
     ws["A4"] = "Hospital CCN (blank = national)"
     ws["B4"].fill, ws["B4"].number_format = INPUT_FILL, "@"
@@ -521,10 +526,12 @@ def _readme_sheet(wb, doc, hospitals, shares, year):
         ("3. Map: two separate AI passes each chose the ICD-10-PCS code or codes a hospital would report for the same operation, and a typical principal diagnosis. A third pass adjudicated where they disagreed.", None),
         ("4. Group: a deterministic MS-DRG v44 grouper turns each mapping into a DRG family (the with MCC, with CC and without CC/MCC levels).", None),
         ("5. Price: DRG relative weight x (operating base + capital base), from the FY 2027 IPPS correction-notice tables. "
-         "Operating base = standardized amount x (labor share x wage index + 1 - labor share); capital base = capital "
+         "Operating base = standardized amount x (labor share x wage index + (1 - labor share) x COLA, the Alaska/Hawaii "
+         "cost-of-living factor, 1 elsewhere); capital base = capital "
          "federal rate x GAF. IME = operating base x operating IME + capital base x capital IME; DSH the same with the DSH "
          "factors. Outpatient = APC rate x (outpatient labor share x wage index + 1 - outpatient labor share). Inpatient low "
-         "and high are the lowest and highest DRG in the family. Gap = outpatient minus inpatient; negative means the "
+         "and high are the lowest and highest DRG in the family. Outpatient minus highest DRG and outpatient minus lowest "
+         "DRG are the outpatient rate less each end of that range; negative means the "
          "hospital is paid less outpatient.", None),
         ("", None),
         ("Years", "h"),

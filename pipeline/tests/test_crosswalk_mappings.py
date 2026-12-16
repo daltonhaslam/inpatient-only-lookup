@@ -33,6 +33,14 @@ class Fingerprint(unittest.TestCase):
         self.assertNotEqual(mappings.fingerprint(record()), mappings.fingerprint(record(sets=(("0BTD0ZZ",),))))
         self.assertNotEqual(mappings.fingerprint(record()), mappings.fingerprint(record(dx=(("C3412", "typical"),))))
 
+    def test_sex_counts_only_where_given(self):
+        plain = record(dx=(("N393", "typical"),))
+        female = record(dx=(("N393", "typical"),))
+        female["principal_dx"][0]["sex"] = "F"
+        male = record(dx=(("N393", "typical"),))
+        male["principal_dx"][0]["sex"] = "M"
+        self.assertEqual(len({mappings.fingerprint(r) for r in (plain, female, male)}), 3)
+
     def test_set_boundaries_matter(self):
         together = record(sets=(("0BTC0ZZ", "0BTD0ZZ"),))
         apart = record(sets=(("0BTC0ZZ",), ("0BTD0ZZ",)))
@@ -40,7 +48,8 @@ class Fingerprint(unittest.TestCase):
 
 
 class WithGivenTables(unittest.TestCase):
-    ref = Ref(pcs={"0BTC0ZZ": "x", "0BTD0ZZ": "x", "0BTD4ZZ": "x"}, cm={"C3411": "x", "C3412": "x"})
+    ref = Ref(pcs={"0BTC0ZZ": "x", "0BTD0ZZ": "x", "0BTD4ZZ": "x"}, cm={"C3411": "x", "C3412": "x", "N393": "x"},
+              dx_mdc={"C3411": ["04"], "C3412": ["04"], "N393": ["11", "13"]})
 
     def errors(self, rec):
         return mappings.validate_record(rec, self.ref)
@@ -54,6 +63,17 @@ class WithGivenTables(unittest.TestCase):
     def test_rejects_unknown_or_dotted_dx(self):
         self.assertTrue(self.errors(record(dx=(("C34.11", "typical"),))))
         self.assertTrue(self.errors(record(dx=(("C9999", "typical"),))))
+
+    def test_sex_is_required_exactly_for_diagnoses_cms_assigns_by_sex(self):
+        rec = record(dx=(("N393", "typical"),))
+        self.assertTrue(any("assigns it by sex" in e for e in self.errors(rec)))
+        rec["principal_dx"][0]["sex"] = "F"
+        self.assertEqual(self.errors(rec), [])
+        rec["principal_dx"][0]["sex"] = "female"
+        self.assertTrue(self.errors(rec))
+        rec = record()
+        rec["principal_dx"][0]["sex"] = "F"
+        self.assertTrue(any("only for diagnoses" in e for e in self.errors(rec)))
 
     def test_mappable_needs_sets_and_one_typical(self):
         self.assertTrue(self.errors(record(sets=())))

@@ -31,6 +31,8 @@ const factors = (h) => Object.values(h).filter((v) => typeof v === 'number');
 const NO_ADDONS = Object.keys(hospitals.hospitals).find((ccn) => volume[ccn] && ['tchop', 'tchcp', 'dshopp', 'dshcpp'].every((k) => hospitals.hospitals[ccn][k] === 0));
 const CAPITAL_ONLY = Object.keys(hospitals.hospitals).find((ccn) => hospitals.hospitals[ccn].tchop === 0 && hospitals.hospitals[ccn].tchcp > 0);
 const NO_MA_RATIO = Object.keys(hospitals.hospitals).find((ccn) => hospitals.hospitals[ccn].tchop > 0 && hospitals.hospitals[ccn].ime_caseta44 === null);
+// Alaska or Hawaii: the operating COLA multiplies the nonlabor-related portion (91 FR 50387).
+const COLA = Object.keys(hospitals.hospitals).find((ccn) => hospitals.hospitals[ccn].cola > 1);
 const LOW_WAGE = Object.keys(hospitals.hospitals).find((ccn) => hospitals.hospitals[ccn].wi < 1 && hospitals.hospitals[ccn].tchop > 0 && hospitals.hospitals[ccn].dshopp > 0);
 
 /** Every number reachable from value is finite (no NaN or Infinity hiding in a nested field). */
@@ -85,7 +87,7 @@ describe('correctness anchors (OHSU 380009, from the derived tables)', () => {
 describe('JS agrees with the Python reference (price.py), exactly, for every DRG and APC rate the crosswalk uses', () => {
   const weights = Object.entries(WEIGHTS).sort();
   const rates = [...new Set(compared.map((item) => item.op.rate))].sort((a, b) => a - b);
-  const ccns = [OHSU, LOW_WAGE, NO_ADDONS, CAPITAL_ONLY];
+  const ccns = [OHSU, LOW_WAGE, NO_ADDONS, CAPITAL_ONLY, COLA];
   const years = weights.map(([, w], i) => [i % 97 + 1, w]);
   let reference = null;
   try {
@@ -100,7 +102,7 @@ describe('JS agrees with the Python reference (price.py), exactly, for every DRG
 
   test('the reference ran', { skip: reference instanceof Error && reference.code === 'ENOENT' ? 'python3 not found' : false }, () => {
     assert.ok(Array.isArray(reference), String(reference));
-    assert.equal(weights.length, 282);
+    assert.equal(weights.length, 284);
     assert.ok(rates.length > 30, `${rates.length} APC rates`);
   });
   ccns.forEach((ccn, h) => {
@@ -159,7 +161,7 @@ describe('national mode: no drift, by even a cent, on any item (Review Focus 5)'
     assert.ok(drgRows > 2800, `${drgRows} DRG rows`);
   });
   test('hospitals.json meta.drg_weights: every crosswalk DRG row has its weight, and weight × the combined rate is the national amount', () => {
-    assert.equal(Object.keys(WEIGHTS).length, 282);
+    assert.equal(Object.keys(WEIGHTS).length, 284);
     for (const item of Object.values(model.codes)) for (const f of item.ip ? item.ip.families : []) for (const d of f.drgs) {
       assert.equal(WEIGHTS[d.drg], d.weight, `DRG ${d.drg} weight`);
       assert.equal(round2(d.weight * crosswalk.meta.rates.combined), d.amount, `DRG ${d.drg}`);
@@ -380,10 +382,10 @@ describe('the summary strip', () => {
     const s = summary(compared, ohsu);
     assert.equal(s.codes, 849);
     assert.equal(s.below, 822);
-    assert.equal(s.medianGap, 10477.94);
+    assert.equal(s.medianGap, 10678.93);
     assert.equal(s.medianAddOn, 5156.10);
     assert.equal(s.state, 'addons');
-    assert.ok(Math.abs(s.ratio - 5156.10 / 10477.94) < 1e-3);
+    assert.ok(Math.abs(s.ratio - 5156.10 / 10678.93) < 1e-3);
     assert.equal(fractionWord(s.ratio), 'about half');
   });
   test('two-family codes use the lowest DRG across every family', () => {

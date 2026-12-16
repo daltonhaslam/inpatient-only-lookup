@@ -13,7 +13,7 @@ from unittest import mock
 import fetch
 from crosswalk import build, checks
 from crosswalk import group as grouper
-from crosswalk.group import Ref
+from crosswalk.group import Ref, group
 
 RAW_PRESENT = fetch.RAW.is_dir() and any(fetch.RAW.iterdir())
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "crosswalk"
@@ -119,7 +119,7 @@ class InpatientFamilies(unittest.TestCase):
         # Extensive fusion 523-525 comes from an Appendix E Part 2 cluster, not a Part 1 row.
         ref = build.Ref.load()
         codes = ["0RG7071", "0RGA071", "0SG1071", "0SG3071"]
-        result = build.group(codes, "M4185", ref)
+        result = group(codes, "M4185", ref)
         self.assertEqual(result["drgs"], ["523", "524", "525"])
         rows = build.index_rows(codes, result, ref)
         clustered = [row for row in rows if row.get("cluster")]
@@ -130,7 +130,7 @@ class InpatientFamilies(unittest.TestCase):
 
     def test_index_rows_note_non_or_and_medical(self):
         ref = build.Ref.load()
-        medical = build.index_rows(["BW03ZZZ", "5A1955Z"], build.group(["BW03ZZZ", "5A1955Z"], "C3411", ref), ref)
+        medical = build.index_rows(["BW03ZZZ", "5A1955Z"], group(["BW03ZZZ", "5A1955Z"], "C3411", ref), ref)
         self.assertEqual([(r["pcs"], r["mdc"], r["non_or"]) for r in medical], [("BW03ZZZ", None, True), ("5A1955Z", None, True)])
         self.assertIn("not in Appendix E", medical[0]["note"])
         self.assertIn("non-OR procedure", medical[1]["note"])

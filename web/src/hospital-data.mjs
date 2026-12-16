@@ -19,7 +19,7 @@ const STATES = {
   TX: 'Texas', UT: 'Utah', VA: 'Virginia', VI: 'Virgin Islands', VT: 'Vermont', WA: 'Washington', WI: 'Wisconsin',
   WV: 'West Virginia', WY: 'Wyoming',
 };
-const FACTORS = ['name', 'state', 'wi', 'gaf', 'tchop', 'tchcp', 'dshopp', 'dshcpp', 'caseta44', 'ime_caseta44'];
+const FACTORS = ['name', 'state', 'wi', 'gaf', 'cola', 'tchop', 'tchcp', 'dshopp', 'dshcpp', 'caseta44', 'ime_caseta44'];
 
 /**
  * The severity part of a CMS MS-DRG title, for the split and per-year rows ("165 without CC/MCC"): the

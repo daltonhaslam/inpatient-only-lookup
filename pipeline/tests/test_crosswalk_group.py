@@ -269,9 +269,15 @@ class Group(unittest.TestCase):
         self.assertEqual(family(["0W9G0ZZ"], "T8143XA"), ["856", "857", "858"])   # non-extensive too
         self.assertEqual(family(["0DTJ4ZZ"], "F329"), ["876"])
         self.assertEqual(family(["0DTJ4ZZ"], "B20"), ["969", "970"])
+        # MDC 17: an OR procedure not listed in 820-822 or 826-828, by the diagnosis's list. A
+        # diaphragm resection for secondary cancer is 829-830 (CMS's grouper), not 981-983.
+        self.assertEqual(family(["0BBT0ZZ"], "C7989"), ["829", "830"])
+        self.assertEqual(family(["0BBT0ZZ"], "C8338"), ["823", "824", "825"])
 
-    def test_any_or_families_have_no_appendix_e_rows(self):
-        named = {drg for rows in self.ref.proc_index.values() for row in rows for drg in row["drgs"]}
+    def test_any_or_families_have_no_appendix_e_or_rows(self):
+        # Only OR rows: MDC 17's 823-825 and 829-830 also take listed non-OR radiosurgery codes.
+        named = {drg for rows in self.ref.proc_index.values() for row in rows if not row["non_or"]
+                 for drg in row["drgs"]}
         for mdc, families in group_module._ANY_OR.items():
             for drgs, _ in families:
                 self.assertIn(tuple(drgs), self.ref.hierarchy[mdc])
@@ -330,6 +336,26 @@ class Group(unittest.TestCase):
         result = self.group([], "A510")
         self.assertEqual((result["mdc"], result["mdc_ambiguous"]), ("12", True))
         self.assertEqual(result["drgs"], ["727", "728"])
+
+    def test_logic_table_columns_narrow_a_row(self):
+        lists = self.ref.logic_lists
+        self.assertEqual(lists["cde"], {"0F9900Z", "0F990ZZ", "0F9940Z", "0FC90ZZ", "0FC94ZZ",
+                                        "0FJB0ZZ", "0FJB4ZZ", "XFJB4CC"})
+        self.assertEqual(lists["total_ankle"], {"0SRF0J9", "0SRF0JA", "0SRF0JZ",
+                                                "0SRG0J9", "0SRG0JA", "0SRG0JZ"})
+        # Cholecystectomy: Appendix E lists open removal under 411-416; C.D.E. picks the half.
+        self.assertEqual(self.group(["0FT40ZZ"], "K8000")["drgs"], ["414", "415", "416"])
+        self.assertEqual(self.group(["0FT40ZZ", "0FC90ZZ"], "K8000")["drgs"], ["411", "412", "413"])
+        self.assertEqual(self.group(["0FT44ZZ"], "K8000")["drgs"], ["417", "418", "419"])
+        # Total Ankle Replacement is 469 at every severity, revision included; a hip stays 469-470.
+        self.assertEqual(self.group(["0SPF0JZ", "0SRF0J9"], "T84038A")["drgs"], ["469"])
+        self.assertEqual(self.group(["0SRG0JA"], "M19072")["drgs"], ["469"])
+        self.assertEqual(self.group(["0SR9019"], "M1611")["drgs"], ["469", "470"])
+
+    def test_sex_assigned_bladder_neck_suspension(self):
+        # N393 is MDC 11 or 13 by sex; CMS's grouper gives a woman 748 at every severity.
+        self.assertEqual(self.group(["0TSC0ZZ"], "N393", sex="F")["drgs"], ["748"])
+        self.assertEqual(self.group(["0TSC0ZZ"], "N393", sex="M")["drgs"], ["662", "663", "664"])
 
     def test_shared_tables_are_not_mutated(self):
         before = copy.deepcopy((self.ref.proc_index["0BTC0ZZ"], self.ref.dx_drgs["C3411"]))

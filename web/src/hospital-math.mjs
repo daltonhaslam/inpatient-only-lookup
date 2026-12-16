@@ -16,8 +16,8 @@
 // The hospitals.json meta.rates keys drgPayment reads (pipeline/crosswalk/exposure.py HOSPITAL_RATES).
 const RATES = ['operating', 'operating_wi_le1', 'capital', 'labor_share', 'labor_share_le1'];
 
-/** No adjustment: what the national figures assume (wage index and GAF 1, no add-ons). price.py NATIONAL. */
-export const NATIONAL = Object.freeze({ wi: 1, gaf: 1, tchop: 0, tchcp: 0, dshopp: 0, dshcpp: 0 });
+/** No adjustment: what the national figures assume (wage index, GAF and COLA 1, no add-ons). price.py NATIONAL. */
+export const NATIONAL = Object.freeze({ wi: 1, gaf: 1, cola: 1, tchop: 0, tchcp: 0, dshopp: 0, dshcpp: 0 });
 
 /**
  * x rounded to the cent the way Python's round(x, 2) does, so the browser and the pipeline agree:
@@ -43,14 +43,15 @@ export function teaching(hospital) {
 /**
  * The FY 2027 IPPS payment for an MS-DRG of this weight at a hospital, unrounded:
  * {operating, capital, imeOperating, imeCapital, dshOperating, dshCapital, ime, dsh, addons, total}.
- * Operating base = weight × standardized amount × (labor share × wage index + 1 − labor share), the
- * Table 1A amount and 0.66 share above a wage index of 1, else 1B and 0.62; capital base = weight ×
- * capital rate × GAF; IME and DSH are each base × the hospital's operating and capital factor.
+ * Operating base = weight × standardized amount × (labor share × wage index + (1 − labor share) × COLA),
+ * the Table 1A amount and 0.66 share above a wage index of 1, else 1B and 0.62; COLA is 1 except in
+ * Alaska and Hawaii (91 FR 50387: the nonlabor-related portion); capital base = weight × capital rate ×
+ * GAF (the impact file's GAF includes the capital COLA); IME and DSH are each base × the hospital's operating and capital factor.
  */
 export function drgPayment(weight, hospital, rates) {
   const { wi } = hospital;
   const [standardized, share] = wi > 1 ? [rates.operating, rates.labor_share] : [rates.operating_wi_le1, rates.labor_share_le1];
-  const operating = weight * standardized * (share * wi + 1 - share);
+  const operating = weight * standardized * (share * wi + (1 - share) * hospital.cola);
   const capital = weight * rates.capital * hospital.gaf;
   const paid = {
     operating, capital,

@@ -15,6 +15,7 @@ import history
 import parse
 from crosswalk import group as grouper
 from crosswalk import mappings, sources
+from crosswalk.cms_grouper import compare as cms_compare
 from crosswalk.price import drg_payment
 
 EXPECTED_REMOVALS = {"2026-01-01": 285, "2027-01-01": 637}
@@ -55,8 +56,8 @@ def run(doc, inputs, allow_missing=False):
     report = Report()
     codes = doc["codes"]
     _codes_present(report, codes, inputs)
-    finals = _final_mappings(report, codes, inputs, allow_missing)
-    combos = _combinations(finals, inputs.ref)
+    finals = final_mappings(report, inputs, allow_missing)
+    combos = combinations(finals, inputs.ref)
     _mapped_codes(report, codes, finals, inputs.ref)
     _families(report, codes, finals, combos, inputs.ref)
     _index_rows(report, combos, inputs.ref)
@@ -69,7 +70,20 @@ def run(doc, inputs, allow_missing=False):
     _drg165(report, inputs.ref)
     _descriptors(report, doc, inputs)
     _team(report, combos)
+    _cms_grouper(report, combos, inputs)
     return report
+
+
+def _cms_grouper(report, combos, inputs):
+    """Every combination's family is exactly the DRGs CMS's official grouper reaches, from the
+    cms-grouper.json beside the adjudications file (a test fixture's), else data/crosswalk/'s."""
+    path = inputs.adjudications_path.parent / cms_compare.FIXTURE.name
+    if not path.exists():
+        path = cms_compare.FIXTURE
+    fixture = cms_compare.load(path)
+    detail = "%d PCS set x diagnosis combinations equal CMS's grouper%s" % (
+        len(combos), " (%s, run %s)" % (fixture["grouper"], fixture["run"]) if fixture else "")
+    report.check("families equal CMS's MS-DRG grouper", cms_compare.problems(combos, fixture, path), detail)
 
 
 def _families_of(entry):
@@ -90,7 +104,7 @@ def _codes_present(report, codes, inputs):
         len(codes), ", ".join("%d removed %s" % (by_date[date], date) for date in EXPECTED_REMOVALS)))
 
 
-def _final_mappings(report, codes, inputs, allow_missing):
+def final_mappings(report, inputs, allow_missing):
     """{code: final record} for the mappable codes that have a valid one."""
     finals, waiting, disagree, invalid = {}, [], [], []
     for code in inputs.mappable:
@@ -140,7 +154,7 @@ def _mapped_codes(report, codes, finals, ref):
             problems.append("%s: fingerprint %s, record gives %s" % (code, mapping["fp"], mappings.fingerprint(rec)))
         if [[c["code"] for c in s["codes"]] for s in mapping["pcs_sets"]] != [s["codes"] for s in rec["pcs_sets"]]:
             problems.append("%s: PCS sets differ from the final record" % code)
-        if [d["code"] for d in mapping["principal_dx"]] != [d["code"] for d in rec["principal_dx"]]:
+        if [(d["code"], d.get("sex")) for d in mapping["principal_dx"]] != [(d["code"], d.get("sex")) for d in rec["principal_dx"]]:
             problems.append("%s: principal diagnoses differ from the final record" % code)
         for item in (c for s in mapping["pcs_sets"] for c in s["codes"]):
             if ref.pcs.get(item["code"]) != item["title"]:
@@ -154,7 +168,7 @@ def _mapped_codes(report, codes, finals, ref):
                  "every diagnosis is a billable FY2027 ICD-10-CM code with a v44 MDC, with its title")
 
 
-def _combinations(finals, ref):
+def combinations(finals, ref):
     """[(code, dx, pcs_set, group result or error text)] for every mappable final record."""
     combos = []
     for code, rec in sorted(finals.items()):
@@ -163,7 +177,7 @@ def _combinations(finals, ref):
         for dx in sorted(rec["principal_dx"], key=lambda d: d["role"] != "typical"):
             for entry in rec["pcs_sets"]:
                 try:
-                    result = grouper.group(entry["codes"], dx["code"], ref)
+                    result = grouper.group_dx(entry["codes"], dx, ref)
                 except ValueError as error:
                     result = str(error)
                 combos.append((code, dx, entry, result))

@@ -11,7 +11,7 @@ import hashlib
 import json
 
 import fetch
-from crosswalk.group import group
+from crosswalk.group import group_dx
 
 CROSSWALK_DIR = fetch.ROOT / "data" / "crosswalk"
 PASSES_DIR = CROSSWALK_DIR / "passes"
@@ -91,11 +91,27 @@ def _check_dx(entries, ref):
             errors.append("principal_dx %r is not a billable FY2027 ICD-10-CM code (no dot)" % (dx,))
         if role not in ROLES:
             errors.append("principal_dx %r: role must be typical or alternative" % (dx,))
+        errors += _check_sex(entry, ref)
     if roles.count("typical") != 1:
         errors.append("principal_dx needs exactly one typical (found %d)" % roles.count("typical"))
     if roles.count("alternative") > 1:
         errors.append("principal_dx allows at most one alternative")
     return errors
+
+
+def _check_sex(entry, ref):
+    """A diagnosis CMS assigns to an MDC by the patient's sex (N393: 11 or 13; Z310: 12 or 13)
+    needs "sex": "F" or "M", the typical patient's, so the grouper never picks an MDC silently.
+    Any other diagnosis must not carry one."""
+    if not isinstance(entry, dict) or entry.get("code") not in ref.cm:
+        return []           # _check_dx has reported it
+    sex, by_sex = entry.get("sex"), len(ref.dx_mdc.get(entry["code"], ())) > 1
+    if by_sex and sex not in ("F", "M"):
+        return ["principal_dx %r: CMS assigns it by sex (MDCs %s); give \"sex\": \"F\" or \"M\""
+                % (entry["code"], "/".join(ref.dx_mdc[entry["code"]]))]
+    if not by_sex and "sex" in entry:
+        return ["principal_dx %r: \"sex\" is only for diagnoses CMS assigns by sex" % (entry["code"],)]
+    return []
 
 
 def approach_warnings(rec):
@@ -115,10 +131,13 @@ def approach_warnings(rec):
 
 
 def fingerprint(rec):
-    """First 8 hex digits of the sha256 of the record's PCS sets and diagnosis codes, in a
-    canonical order, so two mappers' records can be compared for the same substance."""
+    """First 8 hex digits of the sha256 of the record's PCS sets and diagnosis codes (with the
+    patient's sex where CMS assigns the diagnosis by it), in a canonical order, so two mappers' records can be compared for the same substance."""
     sets = sorted(sorted(entry["codes"]) for entry in rec.get("pcs_sets") or [])
-    dx = sorted(entry["code"] for entry in rec.get("principal_dx") or [])
+    # A diagnosis CMS assigns by sex carries it: changing it changes the family. Others keep
+    # their old fingerprints (and the reviews keyed to them).
+    dx = sorted(entry["code"] + (":" + entry["sex"] if entry.get("sex") else "")
+                for entry in rec.get("principal_dx") or [])
     canonical = json.dumps({"pcs": sets, "dx": dx}, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode()).hexdigest()[:8]
 
@@ -154,7 +173,7 @@ def families(rec, ref):
     for entry in rec["pcs_sets"]:
         for dx in rec["principal_dx"]:
             try:
-                found.add(tuple(group(entry["codes"], dx["code"], ref)["drgs"]))
+                found.add(tuple(group_dx(entry["codes"], dx, ref)["drgs"]))
             except ValueError as error:
                 found.add(("error", str(error)))
     return frozenset(found)

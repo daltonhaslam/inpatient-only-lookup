@@ -20,7 +20,7 @@ export function facts(h) {
   const kind = teaching(h);
   const teach = kind === 'teaching' ? `${TEACHING_LABEL.teaching} · IME ${pct(h.tchop)}` : TEACHING_LABEL[kind];
   const dsh = h.dshopp > 0 ? `DSH ${pct(h.dshopp)}` : h.dshcpp > 0 ? 'Capital DSH only' : 'No DSH';
-  return `${teach} · ${dsh} · wage index ${h.wi.toFixed(2)}`;
+  return `${teach} · ${dsh} · wage index ${h.wi.toFixed(2)}${h.cola !== 1 ? ` · cost-of-living ${h.cola.toFixed(2)}` : ''}`;
 }
 
 /**
@@ -87,11 +87,11 @@ export const hospitalLede = (html) => html.replace(LEDE_NATIONAL, LEDE_HOSPITAL)
  * The add-on words on a hospital's cards, built once per view from addOnsOf(): the outpatient note, the
  * fine print (its factors by side, ratesWords()) and the Includes line and bar legend's names.
  */
-function cardWords(name, addOns) {
+function cardWords(name, addOns, cola) {
   const names = addOns.map((a) => a.name);
   return {
     opNote: `No ${series(names, 'or')} add-on in either outpatient setting.`,
-    fine: addOns.length ? `${name} rates: ${ratesWords(addOns)}.` : `${name} rates: wage index. This hospital gets no IME or DSH.`,
+    fine: addOns.length ? `${name} rates: ${ratesWords(addOns, cola)}.` : `${name} rates: ${ratesWords([], cola)}. This hospital gets no IME or DSH.`,
     addOns: series(names),
   };
 }
@@ -138,7 +138,7 @@ export function createView({ list, record, ccn, data, meta }) {
   const name = shortName({ ccn, name: record.name });
   // The hospital's add-ons and every sentence built from them, once per view.
   const addOns = addOnsOf(record);
-  const words = cardWords(name, addOns);
+  const words = cardWords(name, addOns, record.cola);
   const items = data.items.map((item) => hospitalItem(item, ctx));
   const byCode = Object.fromEntries(items.map((item) => [item.code, item]));
   const s = summarize(data.items, ctx);

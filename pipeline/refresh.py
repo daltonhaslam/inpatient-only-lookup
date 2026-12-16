@@ -322,7 +322,8 @@ def calendar_follow_ups(sources, facts, today):
     if fy and today >= datetime.date(fy, 10, 1):
         notes.append("FY %d started %s: pin CMS's FY %d IPPS impact file (the correction-notice version) as ipps-%d-impact "
                      "in sources.json, with that year's Tables 1A-1E and 5 (pipeline/crosswalk/exposure_sources.py names the "
-                     "source ids), update facts.json expected (hospital counts, the OHSU anchors) and rebuild: %s"
+                     "source ids), update facts.json expected (hospital counts, the OHSU anchors), run CMS's new MS-DRG grouper "
+                     "(pipeline/crosswalk/cms_grouper/README.md) and rebuild: %s"
                      % (fy + 1, datetime.date(fy, 10, 1).isoformat(), fy + 1, fy + 1, BUILD))
     dy = newest("mup_inpatient", "dy")
     if dy and today >= datetime.date(dy + 3, 4, 1):

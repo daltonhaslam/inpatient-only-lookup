@@ -122,7 +122,10 @@ How it is built:
   across the family, because CC/MCC severity is not known. At a hospital, the same weight with its factors from the
   FY 2027 IPPS impact file (`web/src/hospital-math.mjs`, the same formula as `pipeline/crosswalk/price.py`).
 - **Checks.** The build fails closed unless every check passes. Results are written to
-  `pipeline/out/crosswalk-checks.txt`.
+  `pipeline/out/crosswalk-checks.txt`. One of them compares every PCS set x diagnosis with CMS's official MS-DRG
+  v44 grouper: the family must be exactly the DRGs CMS's grouper reaches. CMS's grouper is Java, so it is run by
+  hand (`pipeline/crosswalk/cms_grouper/`, each October and after a mapping or grouper change) and its answers are
+  committed to `data/crosswalk/cms-grouper.json`.
 
 The mappings were made with Claude Code and are under review by credentialed coders. Treat each as an estimate
 until its review status says otherwise.
@@ -131,6 +134,7 @@ Files:
 
 ```
 pipeline/crosswalk/               mapper, grouper, pricing, checks, workbook, review ingest
+pipeline/crosswalk/cms_grouper/   runs CMS's official grouper (Java, by hand) for the check above
 data/crosswalk/                   the mappings, adjudications and review log (see its README)
 pipeline/derived/crosswalk.json   the result, one entry per code
 pipeline/derived/crosswalk.xlsx   the same, with amounts as live formulas over an Inputs tab (a CCN cell picks a
@@ -156,7 +160,8 @@ Site pages: `/revenue-at-stake/` (search and filter), `/help-review/` (how to re
 ### Refreshing the estimate
 
 - **Each October** (new FY weights and grouper): update the pinned sources, including the new FY's IPPS impact file
-  (correction-notice version), rebuild, re-run the checks, and look at every family that changed.
+  (correction-notice version), run CMS's new grouper (`pipeline/crosswalk/cms_grouper/README.md`), rebuild, re-run
+  the checks, and look at every family that changed.
 - **Each November** (the OPPS/ASC final rule and CMS's deductibles notice): update the deductibles in
   `pipeline/facts.json` and pin the next year's ASC additions list.
 - **Each January** (new APC rates, next year's removals): map the new codes with `mapper.py`, two passes, then
@@ -174,8 +179,8 @@ python3 pipeline/crosswalk/mapper.py check data/crosswalk/passes/a/m01.json
 
 `pipeline/crosswalk/verify_workbook.py` recomputes the workbook with an independent evaluator: the national
 amounts against `crosswalk.json` to the cent, your own wage index, OHSU (CCN 380009) against the anchors in
-`facts.json` including a per-year row, a hospital with no add-ons, and a Maryland CCN. The five evaluations run in parallel, about
-a minute in all. Make the virtual environment outside the repository (nothing ignores it here):
+`facts.json` including a per-year row, a hospital with no add-ons, a Maryland CCN, and the Alaska or Hawaii hospital with the
+highest cost-of-living factor. The six evaluations run in parallel, about a minute and a half in all. Make the virtual environment outside the repository (nothing ignores it here):
 
 ```bash
 python3 -m venv ~/.venvs/iol-verify && ~/.venvs/iol-verify/bin/pip install formulas openpyxl

@@ -39,7 +39,7 @@ import fetch      # noqa: E402
 from crosswalk import workbook as wbk      # noqa: E402
 from crosswalk.price import NATIONAL, hospital_drg_payment, hospital_outpatient      # noqa: E402
 
-HEADERS = ("Outpatient rate", "Inpatient low", "Inpatient high", "IME + DSH low", "IME + DSH high", "Gap low", "Gap high")
+HEADERS = ("Outpatient rate", "Inpatient low", "Inpatient high", "IME + DSH low", "IME + DSH high", "Outpatient minus highest DRG", "Outpatient minus lowest DRG")
 CHECKED_SHEETS = ("CROSSWALK", "PER YEAR", "INPUTS")
 
 
@@ -185,6 +185,8 @@ def main(argv=None):
     plain_ccn = next(c for c, h in sorted(table["hospitals"].items()) if c.startswith("0") and h["wi"] < 1
                      and not any(h[k] for k in ("tchop", "tchcp", "dshopp", "dshcpp")))
     maryland = sorted(table["maryland"])[0]
+    # Alaska or Hawaii: the operating COLA on the nonlabor portion (91 FR 50387); the highest one.
+    cola_ccn = max(table["hospitals"], key=lambda c: (table["hospitals"][c]["cola"], c))
     # A row whose family's lowest DRG is 165 (the wage-index and Maryland samples).
     r165 = next(r for r, (_, _, fam) in enumerate(national, 2)
                 if fam and min(fam["drgs"], key=lambda d: d["amount"])["drg"] == "165")
@@ -197,7 +199,8 @@ def main(argv=None):
                      "wage12": typed_copy(args.xlsx, {defined_cell(wb, "WageIndex", "B"): 1.2}, folder, "wage12"),
                      "ohsu": typed_copy(args.xlsx, {ccn: anchors["ccn"], trad: count}, folder, "ohsu"),
                      "plain": typed_copy(args.xlsx, {ccn: int(plain_ccn), trad: count}, folder, "plain"),
-                     "maryland": typed_copy(args.xlsx, {ccn: maryland}, folder, "maryland")}
+                     "maryland": typed_copy(args.xlsx, {ccn: maryland}, folder, "maryland"),
+                     "cola": typed_copy(args.xlsx, {ccn: cola_ccn}, folder, "cola")}
         with ProcessPoolExecutor(max_workers=min(len(scenarios), os.cpu_count() or 1)) as pool:
             results = dict(zip(scenarios, pool.map(evaluate, scenarios.values())))
 
@@ -273,6 +276,21 @@ def main(argv=None):
         report.line(values["INPUTS"][status] == wbk.maryland_status(table["meta"]),
                     "%s: status reads %r" % (label, values["INPUTS"][status]))
         report.rows(label, values, header, national, "crosswalk.json (national)")
+        report.clean(label, values)
+
+        # 6. Alaska or Hawaii: every amount against price.py with the hospital's COLA, and the COLA moves
+        # DRG 165's operating base by exactly weight x OpStd x (1 - LaborShare) x (COLA - 1).
+        values = results["cola"]
+        hospital = table["hospitals"][cola_ccn]
+        label = "CCN %s (%s, COLA %s)" % (cola_ccn, hospital["state"], hospital["cola"])
+        report.line(hospital["cola"] > 1, "%s: an Alaska or Hawaii hospital is sampled" % label)
+        report.rows(label, values, header, expected_rows(doc, hospital, rates, opps_share), "price.py")
+        without = hospital_drg_payment(w165["weight"], dict(hospital, cola=1.0), rates)["operating"]
+        added = hospital_drg_payment(w165["weight"], hospital, rates)["operating"] - without
+        share = rates["labor_share"] if hospital["wi"] > 1 else rates["labor_share_le1"]
+        amount = rates["operating"] if hospital["wi"] > 1 else rates["operating_wi_le1"]
+        report.line(abs(added - w165["weight"] * amount * (1 - share) * (hospital["cola"] - 1)) < 1e-6,
+                    "%s: in price.py, which the rows above hold the workbook to, the COLA adds %.2f to DRG 165's operating base, the nonlabor portion x (COLA - 1)" % (label, added))
         report.clean(label, values)
     finally:
         shutil.rmtree(folder)

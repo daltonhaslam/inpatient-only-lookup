@@ -52,7 +52,7 @@ def doc():
 def hospitals():
     """hospitals.json's shape: OHSU, a teaching hospital with no MA ratio, a nameless hospital."""
     return {"meta": {"source": {"label": "Impact file", "landing": "https://example.test/impact", "file": "impact.txt"},
-                     "columns": {"wi": "FY 2027 Wage Index", "gaf": "GAF", "tchop": "TCHOP", "tchcp": "TCHCP",
+                     "columns": {"wi": "FY 2027 Wage Index", "gaf": "GAF", "cola": "Cost of Living Adjustment", "tchop": "TCHOP", "tchcp": "TCHCP",
                                  "dshopp": "DSHOPP", "dshcpp": "DSHCPP", "caseta44": "CASETA44",
                                  "ime_caseta44": "IME_CASETA44", "name": "Name", "type": "Provider Type",
                                  "ccn": "Provider Number"},
@@ -228,7 +228,7 @@ class Workbook(unittest.TestCase):
         header = {c.value: c.column_letter for c in ws[1]}
         for r in (3, 4):        # the two families of 32480
             for name in ("Outpatient rate", "Inpatient low", "Inpatient high", "IME + DSH low", "IME + DSH high",
-                         "Gap low", "Gap high"):
+                         "Outpatient minus highest DRG", "Outpatient minus lowest DRG"):
                 self.assertTrue(str(ws["%s%d" % (header[name], r)].value).startswith("="), (name, r))
         at = lambda name: ws["%s3" % header[name]].value      # noqa: E731
         self.assertLessEqual({"DrgTotal", "DrgNum", "MIN"}, tokens(at("Inpatient low")))
@@ -241,8 +241,8 @@ class Workbook(unittest.TestCase):
         ws = self.wb["Crosswalk"]
         header = {c.value: c.column_letter for c in ws[1]}
         self.assertEqual(ws["A2"].value, "11008")
-        for name in ("Outpatient rate", "Inpatient low", "Inpatient high", "IME + DSH low", "IME + DSH high", "Gap low",
-                     "Gap high", "DRG family", workbook.ASC_SHARE, workbook.OPPS_SHARE, workbook.ASC_MORE):
+        for name in ("Outpatient rate", "Inpatient low", "Inpatient high", "IME + DSH low", "IME + DSH high", "Outpatient minus highest DRG",
+                     "Outpatient minus lowest DRG", "DRG family", workbook.ASC_SHARE, workbook.OPPS_SHARE, workbook.ASC_MORE):
             self.assertIsNone(ws["%s2" % header[name]].value, name)
         self.assertIn("Packaged", ws["%s2" % header["Caveat"]].value)
 

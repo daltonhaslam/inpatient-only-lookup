@@ -28,7 +28,7 @@ import fetch      # noqa: E402
 import history    # noqa: E402
 import parse      # noqa: E402
 from crosswalk import mappings, sources   # noqa: E402
-from crosswalk.group import Ref, group     # noqa: E402
+from crosswalk.group import Ref, group_dx     # noqa: E402
 from crosswalk.price import family_range   # noqa: E402
 
 REMOVAL_DATES = ("2026-01-01", "2027-01-01")
@@ -187,7 +187,7 @@ def cmd_check(args):
             for dx in rec["principal_dx"]:
                 label = "  set %d %s x %s (%s):" % (number, "+".join(entry["codes"]), dx["code"], dx["role"])
                 try:
-                    grouped = group(entry["codes"], dx["code"], ref)
+                    grouped = group_dx(entry["codes"], dx, ref)
                     prices = family_range(grouped["drgs"], ref)
                 except ValueError as error:
                     problem("%s: set %d x %s: %s" % (name, number, dx["code"], error))

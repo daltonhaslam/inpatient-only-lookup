@@ -34,7 +34,7 @@ if __name__ == "__main__":
 import fetch      # noqa: E402
 import history    # noqa: E402
 from crosswalk import checks, exposure, exposure_checks, mapper, mappings, reviews, sources, status, workbook   # noqa: E402
-from crosswalk.group import ANY_OR_FAMILIES, Ref, group     # noqa: E402
+from crosswalk.group import ANY_OR_FAMILIES, Ref, group_dx     # noqa: E402
 from crosswalk.price import family_range   # noqa: E402
 
 DERIVED = fetch.DERIVED
@@ -143,9 +143,11 @@ def inpatient(rec, ref):
     for dx in sorted(rec["principal_dx"], key=lambda d: d["role"] != "typical"):
         found = {}
         for entry in rec["pcs_sets"]:
-            result = group(entry["codes"], dx["code"], ref)
+            result = group_dx(entry["codes"], dx, ref)
             found.setdefault(tuple(result["drgs"]), (result, entry["codes"], []))[2].append(entry.get("note") or "")
         condition = dx.get("condition") or ref.cm[dx["code"]]
+        if dx.get("sex"):   # CMS assigns this diagnosis's MDC by sex (mappings._check_sex)
+            condition += ", %s patient" % ("female" if dx["sex"] == "F" else "male")
         for drgs, (result, codes, notes) in found.items():
             notes = [note for note in notes if note]
             priced = family_range(drgs, ref)
@@ -217,7 +219,8 @@ def mapping_block(code, rec, inputs):
     return {
         "pcs_sets": [{"codes": [{"code": pcs, "title": ref.pcs[pcs]} for pcs in entry["codes"]], "note": entry.get("note")}
                      for entry in rec["pcs_sets"]],
-        "principal_dx": [{"code": dx["code"], "title": ref.cm[dx["code"]], "condition": dx.get("condition"), "role": dx["role"]}
+        "principal_dx": [{"code": dx["code"], "title": ref.cm[dx["code"]], "condition": dx.get("condition"), "role": dx["role"],
+                          **({"sex": dx["sex"]} if dx.get("sex") else {})}
                          for dx in rec["principal_dx"]],
         "fp": fp,
         "rationale": rationale,

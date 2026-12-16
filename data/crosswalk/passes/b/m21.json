@@ -1170,7 +1170,8 @@
    {
     "code": "N393",
     "condition": "stress incontinence",
-    "role": "typical"
+    "role": "typical",
+    "sex": "F"
    }
   ],
   "rationale": "Bladder neck/urethrovesical junction lifted and fixed retropubically: Reposition bladder neck, open.",
@@ -1198,7 +1199,8 @@
    {
     "code": "N393",
     "condition": "stress incontinence",
-    "role": "typical"
+    "role": "typical",
+    "sex": "F"
    }
   ],
   "rationale": "Secondary retropubic suspension still moves and fixes the bladder neck: Reposition bladder neck, open.",

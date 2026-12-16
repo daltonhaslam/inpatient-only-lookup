@@ -44,14 +44,14 @@ function coverage(total, p) {
 export const coverageSentence = (stake) => `Of the ${num(stake.summary.total)} procedures removed from Medicare’s inpatient-only list in 2026 and 2027, ${num(stake.summary.compared)} have a comparison${stake.summary.rest ? `; ${stake.summary.rest}` : ''}.`;
 const draft = () => `<p class="draft">${esc(BADGE)}</p>`;
 
-function guardrail() {
+function guardrail(stake) {
   return `<section class="block guard" aria-labelledby="guard-h">
 <h2 id="guard-h">Before you use these numbers</h2>
 <ul class="plain">
 <li><strong>Outpatient-eligible is not outpatient-only.</strong> Removal from the list lets Medicare pay for a procedure in either setting. It does not require the outpatient setting.</li>
 <li><strong>Status decisions stay clinical.</strong> Whether a patient is admitted is decided case by case under the two-midnight rule (${cfr('412.3', '42 CFR 412.3')}), not by what either setting pays. Use these figures to know your exposure, not to choose a setting.</li>
 <li><strong>An estimate of revenue at stake, not a forecast.</strong> It shows the per-case difference if a case moves. It does not predict how many cases move, or which DRG in the family a case lands in.</li>
-<li><strong>Not billing or legal advice.</strong> The mappings are a draft made by AI passes and are being checked by coders. A card’s review status says how far that has got.</li>
+<li><strong>Not billing or legal advice.</strong> The mappings are a draft made by AI passes and are being checked by coders. A card’s review status says how far that has got: so far, <strong>${num(stake.progress.reviewed)} of ${num(stake.summary.total)}</strong> removed codes have been reviewed by a coder.</li>
 </ul>
 </section>`;
 }
@@ -144,7 +144,7 @@ ${downloads(stake)}
 ${years(meta)}
 ${progressBar(stake)}
 </section>
-${guardrail()}
+${guardrail(stake)}
 <div class="stake-app" data-stake-app></div>
 ${codeTables(stake)}
 <p class="note">How the mappings, families and amounts are built, and their limits: <a href="${ROOT}methods/">Methods</a>.</p>`;
@@ -291,7 +291,7 @@ ${draft()}
 <section class="block" aria-labelledby="m-nat-h">
 <h2 id="m-nat-h">National, unadjusted</h2>
 <p>Every dollar figure here is a national amount with no hospital-specific adjustment: ${esc(r.adjusters)}. A hospital’s own inpatient payment is usually higher. Its wage index adjusts the labor share of the operating amount, and teaching (IME) and disproportionate-share (DSH) add-ons raise it further. Published hand-worked examples, such as a figure of about $20,000 for a lobectomy, may include those adjustments. The figures here include none of them.${formula}</p>
-<p>Outpatient payments are wage-adjusted too${hospital ? ` (${pct(hospital.opps_labor_share, { trim: true })} of the rate)` : ''}, but get no IME or DSH add-on. ${stake.xlsx ? 'The Excel download has an Inputs tab where you can enter your own wage index, IME and DSH; every amount recalculates.' : ''}</p>${hospital ? `
+<p>Outpatient payments are wage-adjusted too${hospital ? ` (${pct(hospital.opps_labor_share, { trim: true })} of the rate)` : ''}, but get no IME or DSH add-on. ${stake.xlsx ? 'The Excel download has an Inputs tab where you can enter your own wage index, IME and DSH (and cost-of-living adjustment in Alaska and Hawaii); every amount recalculates.' : ''}</p>${hospital ? `
 <p>Pick a hospital on the <a href="${ROOT}">Revenue at stake</a> page to see every card at that hospital’s rates; how is below.</p>` : ''}
 </section>
 ${ctx.methods ? `\n${hospitalMethods(ctx.methods, r)}\n` : ''}
@@ -306,7 +306,7 @@ ${ctx.methods ? `\n${hospitalMethods(ctx.methods, r)}\n` : ''}
 <p>The two passes are not fully independent: both are AI, working from the code, CMS’s short descriptor and this site’s label, not from the AMA’s full descriptors. Agreement makes a wrong map less likely, not impossible. A coder’s review is what moves a code to confirmed. <a href="${ROOT}help-review/">How review works</a></p>
 </section>
 
-${guardrail()}
+${guardrail(stake)}
 
 <section class="block" aria-labelledby="m-lim-h">
 <h2 id="m-lim-h">Limits</h2>
@@ -327,7 +327,7 @@ ${guardrail()}
 <ol class="plain steps">
 <li>Pull your Medicare inpatient claims from the last year or two with an ICD-10-PCS procedure code listed on these cards.</li>
 <li>Count which MS-DRG each claim grouped to. That is your own distribution within the family, CC and MCC included.</li>
-<li>Weight the DRG amounts by that distribution, using your own wage index, IME and DSH (the Excel Inputs tab does this arithmetic).</li>
+<li>Weight the DRG amounts by that distribution, using your own wage index, IME and DSH, plus the cost-of-living adjustment in Alaska and Hawaii (the Excel Inputs tab does this arithmetic).</li>
 <li>Compare with the outpatient APC rate adjusted by your wage index, for the cases that could have been outpatient under the two-midnight rule.</li>
 </ol>
 <p>If you do, and you can share only totals (no patient information), a correction through <a href="${ROOT}help-review/">Help review</a> improves the estimate for everyone.</p>
@@ -390,7 +390,7 @@ ${share ? `<p class="stake-block__share"><strong>Patient’s share, national:</s
 
 export const CSV_HEADER = ['code', 'label', 'body_system', 'removed', 'outpatient_status_indicator', 'apc', 'apc_title',
   'outpatient_rate', 'asc_rate', 'comparison', 'family_order', 'principal_dx', 'principal_dx_condition', 'coded_as', 'mdc', 'drg_family',
-  'drgs', 'inpatient_low', 'inpatient_high', 'outpatient_minus_inpatient_low', 'outpatient_minus_inpatient_high', 'tier',
+  'drgs', 'inpatient_low', 'inpatient_high', 'outpatient_minus_highest_drg', 'outpatient_minus_lowest_drg', 'tier',
   'review_status', 'mapping_fingerprint', 'opps_patient_share', 'asc_patient_share', 'asc_costs_patient_more'];
 
 const round2 = (n) => Math.round(n * 100) / 100;

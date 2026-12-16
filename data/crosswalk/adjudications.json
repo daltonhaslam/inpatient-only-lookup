@@ -2238,18 +2238,6 @@
      "04SA0ZZ"
     ],
     "note": "left, vessel moved off UPJ coded as Reposition of renal artery"
-   },
-   {
-    "codes": [
-     "04L90ZZ"
-    ],
-    "note": "right, vessel divided coded as Occlusion of renal artery"
-   },
-   {
-    "codes": [
-     "04LA0ZZ"
-    ],
-    "note": "left, vessel divided coded as Occlusion of renal artery"
    }
   ],
   "principal_dx": [
@@ -2259,9 +2247,9 @@
     "role": "typical"
    }
   ],
-  "rationale": "Freeing the UPJ from a crossing vessel = Release of kidney pelvis (B3.13 codes the body part freed); coders may instead code the vessel work as Reposition or Occlusion of renal artery; open.",
+  "rationale": "Freeing the UPJ from a crossing vessel = Release of kidney pelvis (B3.13 codes the body part freed, also when the vessel is divided); coders may instead code the vessel work as Reposition of renal artery; open.",
   "confidence": "low",
-  "note": "Merged: B's Release reading as typical plus A's Reposition and Occlusion readings; Occlusion moves the family to 673-675, so the real ambiguity is kept visible."
+  "note": "Merged: B's Release reading as typical plus A's Reposition reading. A's Occlusion of renal artery reading (vessel divided, 673-675) was dropped on 2026-12-14 review: B3.13 codes the body part freed, not the tissue cut to free it."
  },
  "50205": {
   "code": "50205",
@@ -3224,5 +3212,41 @@
   "rationale": "Radical mastectomy = Resection of breast + removal of pectoralis major/minor + Resection of axillary lymphatics (distinct objective); the muscle root operation is a judgment call.",
   "confidence": "medium",
   "note": "Merged both passes. B's Resection of the thorax muscle matches the v44 Appendix E radical-mastectomy cluster, which groups to 582-583. A's Excision is the strict reading, because the pectorals are only part of the thorax muscle body part, and it groups to 579-581. Both readings are kept."
+ },
+ "39561": {
+  "code": "39561",
+  "mappable": true,
+  "unmapped_reason": null,
+  "pcs_sets": [
+   {
+    "codes": [
+     "0BBT0ZZ",
+     "0BUT0JZ"
+    ],
+    "note": "excision with synthetic mesh reconstruction"
+   },
+   {
+    "codes": [
+     "0BBT0ZZ",
+     "0BUT0KZ"
+    ],
+    "note": "excision with biologic patch reconstruction"
+   }
+  ],
+  "principal_dx": [
+   {
+    "code": "C450",
+    "condition": "pleural mesothelioma",
+    "role": "typical"
+   },
+   {
+    "code": "C7989",
+    "condition": "secondary diaphragm cancer",
+    "role": "alternative"
+   }
+  ],
+  "rationale": "Partial diaphragm excision plus separate Supplement code for the patch reconstruction.",
+  "confidence": "medium",
+  "note": "Pass A kept (2026-12-15). The passes had matched only by coincidence: B's C49.3 with Replacement and A's C79.89 both grouped to 981-983. Once C79.89 grouped to MDC 17 (829-830, as CMS's grouper does), they differed. A's reading (Excision + Supplement, mesothelioma typical) is the one the 2026-12-14 blind adjudication favored over a primary diaphragm sarcoma."
  }
 }

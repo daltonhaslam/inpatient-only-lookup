@@ -16,7 +16,7 @@ import re
 import history
 import parse
 from crosswalk.price import PAYMENT_FACTORS
-from crosswalk.sources import addendum_rows, at_least, cached, money, read_table, source_path
+from crosswalk.sources import ASC_AA, addendum_rows, at_least, cached, money, read_table, source_path
 
 SOURCE_OF = {
     "load_impact": "ipps-2027-impact",          # FY 2027 impact file, correction-notice txt
@@ -29,8 +29,6 @@ SOURCE_OF = {
 }
 
 IMPACT_MEMBER = r"Impact File - Correction Notice\.txt$"
-# The CY2027 file names it "CY 2027 ASC AA", the CY2026 one "Addendum AA".
-ASC_AA_MEMBER = r"(?:asc|addendum)[ _-]*aa(?![a-z])"
 ADDITIONS_MEMBER = r"additions to the list of asc covered procedures"
 
 # CMS provider-number (CCN) state codes: the first two digits of the CCN. 67 is Texas's second
@@ -52,7 +50,7 @@ PROVIDER_TYPES = {0: "IPPS", 7: "Rural referral center", 8: "Indian Health Servi
 CCN_RE = re.compile(r"^\d{6}$")
 # Each hospital factor: (key in the table, impact-file column): the ones the per-case payment
 # uses (price.PAYMENT_FACTORS), then the case counts that give the MA ratio.
-IMPACT_COLUMNS = {"wi": "FY 2027 Wage Index", "gaf": "GAF", "tchop": "TCHOP", "tchcp": "TCHCP", "dshopp": "DSHOPP",
+IMPACT_COLUMNS = {"wi": "FY 2027 Wage Index", "gaf": "GAF", "cola": "Cost of Living Adjustment", "tchop": "TCHOP", "tchcp": "TCHCP", "dshopp": "DSHOPP",
                   "dshcpp": "DSHCPP", "caseta44": "CASETA44", "ime_caseta44": "IME_CASETA44"}
 IMPACT_FACTORS = tuple((key, IMPACT_COLUMNS[key]) for key in PAYMENT_FACTORS + ("caseta44", "ime_caseta44"))
 # The impact file's identifying columns (hospitals.json meta.columns, with IMPACT_FACTORS).
@@ -81,7 +79,7 @@ def _number(text, what):
 
 @cached
 def load_impact():
-    """{CCN: {"name", "state", "wi", "gaf", "tchop", "tchcp", "dshopp", "dshcpp", "caseta44",
+    """{CCN: {"name", "state", "wi", "gaf", "cola", "tchop", "tchcp", "dshopp", "dshcpp", "caseta44",
     "ime_caseta44", "type"}}: every hospital in the FY 2027 impact file (correction notice),
     Maryland included. Factors are the file's numbers as written; name is None where CMS leaves
     it blank ("unknown", three rows), ime_caseta44 where CMS leaves that blank (no MA cases with
@@ -100,7 +98,7 @@ def load_impact():
                 value[key] = None
                 continue
             value[key] = _number(row[key], "%s %s" % (ccn, label))
-            if value[key] < 0 or (key in ("wi", "gaf") and value[key] <= 0):
+            if value[key] < 0 or (key in ("wi", "gaf", "cola") and value[key] <= 0):
                 raise parse.ParseError("impact file: %s %s is %s" % (ccn, label, row[key]))
         kind = int(_number(row["type"], "%s Provider Type" % ccn))
         if kind not in PROVIDER_TYPES:
@@ -176,7 +174,7 @@ def copay(row):
 
 def _asc_aa(source_id):
     columns = {"code": r"^HCPCS Code$", "ci": r"Comment Indicator$", "pi": r"Payment Indicator$"}
-    return addendum_rows(source_id, ASC_AA_MEMBER, columns,
+    return addendum_rows(source_id, ASC_AA, columns,
                          lambda row: {"ci": row["ci"].upper(), "pi": row["pi"].upper()}, 4000, "Addendum AA")
 
 
