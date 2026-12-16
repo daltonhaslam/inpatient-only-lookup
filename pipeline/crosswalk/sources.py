@@ -50,7 +50,7 @@ MDC_FILES = ("mdcs_00_07", "mdcs_08_11", "mdcs_12_21", "mdcs_22_25")
 # MDC 24 (multiple significant trauma) is assigned from several diagnoses, so it has no list.
 ASSIGNED_MDCS = {"%02d" % n for n in range(1, 24)} | {"25"}
 ADDENDUM_A = r"addendum[ _-]*a(?![a-z])"
-ASC_AA = r"(?:asc|addend(?:a|um))[ _-]*aa(?![a-z])"   # "ASC AA", "Addendum AA" or "Addenda AA"
+ASC_AA = r"(?:asc|addend(?:a|um))[ _-]*aa(?![a-z])"   # "ASC AA", "Addendum AA" or "Addenda AA" (CY2027 re-post of 2026-11-18)
 cached = functools.lru_cache(maxsize=None)
 
 

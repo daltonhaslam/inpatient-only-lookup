@@ -29,8 +29,6 @@ SOURCE_OF = {
 }
 
 IMPACT_MEMBER = r"Impact File - Correction Notice\.txt$"
-# The CY2027 file names it "Addenda AA" (re-post of 2026-11-18; "CY 2027 ASC AA" before), the CY2026 one "Addendum AA".
-ASC_AA_MEMBER = ASC_AA
 ADDITIONS_MEMBER = r"additions to the list of asc covered procedures"
 
 # CMS provider-number (CCN) state codes: the first two digits of the CCN. 67 is Texas's second
@@ -176,7 +174,7 @@ def copay(row):
 
 def _asc_aa(source_id):
     columns = {"code": r"^HCPCS Code$", "ci": r"Comment Indicator$", "pi": r"Payment Indicator$"}
-    return addendum_rows(source_id, ASC_AA_MEMBER, columns,
+    return addendum_rows(source_id, ASC_AA, columns,
                          lambda row: {"ci": row["ci"].upper(), "pi": row["pi"].upper()}, 4000, "Addendum AA")
 
 
