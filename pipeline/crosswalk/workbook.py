@@ -589,7 +589,8 @@ def _readme_sheet(wb, doc, hospitals, shares, year):
         ("The patient-share columns are national and do not follow the CCN. At an ambulatory surgery center: 20%% of the "
          "CY 2027 national ASC rate (Addendum AA). In the hospital outpatient department: Addendum B's national unadjusted "
          "copayment (where CMS prints none, its minimum, 20%% of the national rate), capped at the %d Part A inpatient "
-         "deductible, $%s. The Part B deductible ($%s in %d) applies in either setting and is not included. 'ASC costs "
+         "deductible, $%s. Both assume the Part B deductible ($%s in %d) is already met; if it is not, it comes off the "
+         "payment rate first and the coinsurance applies to the rest (42 CFR 419.41(c)), so the patient pays more in either. 'ASC costs "
          "patient more' compares the unrounded shares. Deductibles: %s, %s." % (
              deductibles["year"], format(deductibles["part_a_inpatient"], ",d"), format(deductibles["part_b"], ",d"),
              deductibles["year"], deductibles["source"], deductibles["url"]), None),

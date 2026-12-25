@@ -37,7 +37,7 @@ pipeline/fetch.py         downloads them to data/raw/ (not in the repo)
 pipeline/build.py         parses them, builds each code's dated history, and reconciles it
 pipeline/derived/         the result: small JSON tables, committed
 pipeline/rules.json       facts about each final rule: citations, stated counts, printed code lists
-pipeline/citations.json   177 passages quoted from the Federal Register, each checked against its page
+pipeline/citations.json   178 passages quoted from the Federal Register, each checked against its page
 data/labels.json          this project's own plain-language procedure labels
 web/                      the static site, generated from the tables above
 ```
@@ -112,9 +112,9 @@ small file load on first use. The URL carries the hospital (`?h=<CCN>`) only aft
 
 **Patient's share.** The code page of each compared code, and the lookup answer for the codes CMS adds to the ASC
 list for 2027 (618 IPO removals plus 64629), show the national patient's share where the code has a separate ASC
-payment: 20% of the ASC rate, and the hospital outpatient copayment capped at the Part A inpatient deductible, plus
-the Part B deductible. The deductibles
-live in `pipeline/facts.json`, with CMS's fact sheet.
+payment: 20% of the ASC rate, and the hospital outpatient copayment capped at the Part A inpatient deductible, both
+once the Part B deductible is met (an unmet one comes off the rate before the 20% applies). The deductibles live in
+`pipeline/facts.json`, with CMS's fact sheet.
 
 How it is built:
 

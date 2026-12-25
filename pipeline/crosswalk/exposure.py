@@ -198,6 +198,8 @@ def shares_table(doc, t):
             "asc_share": "20% of the CY 2027 national ASC payment rate (Addendum AA), unrounded",
             "opps_share": ("CY 2027 Addendum B national unadjusted copayment, or where CMS prints none, its minimum "
                            "unadjusted copayment (20% of the national rate), capped at the Part A inpatient deductible"),
+            "basis": ("national, with the Part B deductible already met; an unmet one comes off the payment rate before the "
+                      "coinsurance applies (42 CFR 419.41(c))"),
             "units": ("dollars; asc_rate, opps_copay and opps_share to two decimals as CMS prints them, "
                       "asc_share exact (up to three decimals)"),
             "sources": [source_meta("asc-2027-aa"), source_meta("addenda-2027")],

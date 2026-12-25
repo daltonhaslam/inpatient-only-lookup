@@ -81,7 +81,7 @@ describe('revenue at stake', { skip }, () => {
   test('a compared code page: the national patient-share line and the link to see it at your hospital', () => {
     const html = block('32480');
     const t = textOf(html).replace(/\s+/g, ' ');
-    assert.ok(t.includes('Patient’s share, national: about $317 at a surgery center, $717 in the hospital outpatient department, plus the $292 Part B deductible in either.'), t);
+    assert.ok(t.includes('Patient’s share, national: about $317 at a surgery center, $717 in the hospital outpatient department, once the $292 Part B deductible is met. A patient who has not met it pays more in either.'), t);
     assert.match(html, /<a href="\/revenue-at-stake\/\?q=32480">See this at your hospital →<\/a>/);
     assert.match(textOf(block('0202T')).replace(/\s+/g, ' '), /Patient’s share, national: more at a surgery center ?, about \$4,674, than the \$1,776 in the hospital outpatient department \(capped at the inpatient deductible\)/);
     const compared = items.filter((item) => item.kind === 'compare');

@@ -22,13 +22,15 @@ export function packShare(entry) {
 /**
  * The line after "Patient’s share, national:", as HTML (only money() figures and fixed words, so
  * nothing needs escaping). It leads with the surgery center when the patient pays more there.
+ * The shares assume the Part B deductible is met: an unmet one comes off the payment rate before the 20%
+ * applies (42 CFR 419.41(c); 410.160), so adding it to these shares would overstate what the patient pays.
  * deductibles: patient-shares.json meta.deductibles (part_b). capital: start with a capital letter.
  */
 export function shareHtml([asc, opps, ascMore, capped], deductibles, { capital = false } = {}) {
   const hospital = `${money(opps)} in the hospital outpatient department${capped ? ' (capped at the inpatient deductible)' : ''}`;
   const [more, about] = capital ? ['More', 'About'] : ['more', 'about'];
   const lead = ascMore ? `<strong>${more} at a surgery center</strong>, about ${money(asc)}, than the ${hospital}` : `${about} ${money(asc)} at a surgery center, ${hospital}`;
-  return `${lead}, plus the ${money(deductibles.part_b)} Part B deductible in either. Most Medigap plans pay the coinsurance; Medicare Advantage plans set their own.`;
+  return `${lead}, once the ${money(deductibles.part_b)} Part B deductible is met. A patient who has not met it pays more in either. Most Medigap plans pay the coinsurance; Medicare Advantage plans set their own.`;
 }
 
 /**

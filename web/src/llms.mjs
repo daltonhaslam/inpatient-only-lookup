@@ -49,7 +49,7 @@ export function llmsText(ctx) {
     '## Data downloads',
     `- [inpatient-only-history.csv](${abs(HISTORY_CSV)}): every status change by code and date`,
     ...(ctx.stake ? [
-      `- [revenue-at-stake.csv](${abs(STAKE_CSV)}): the Revenue at stake crosswalk, one row per code and family`,
+      `- [revenue-at-stake.csv](${abs(STAKE_CSV)}): the Revenue at stake crosswalk, one row per code and family; the patient shares are national and assume the Part B deductible is already met`,
       ...(ctx.stake.xlsx ? [`- [revenue-at-stake.xlsx](${abs(STAKE_XLSX)}): the same crosswalk as a workbook`] : []),
     ] : []),
     '',

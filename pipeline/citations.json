@@ -1051,6 +1051,12 @@
    "cite": "91 FR 70638",
    "source": "fr-2026-22739"
   },
+  "OPPS27-copay": {
+   "claim": "CY2027: a hospital's copayment is the APC's coinsurance percentage of its own adjusted payment, the rural 7.1 percent included",
+   "quote": "Wage-adjusted copayment amount for the APC (SCH or EACH) = (Adjusted Medicare Payment * 1.071) * B.",
+   "cite": "91 FR 70341",
+   "source": "fr-2026-22739"
+  },
   "OPPS27-IHS": {
    "claim": "Hospitals of the Indian Health Service are excluded from the OPPS (42 CFR 419.20(b)(4)); they are paid the All-Inclusive Rate",
    "quote": "In the intervening years, IHS and tribal facilities have been paid under the separately established All-Inclusive Rate (AIR).",

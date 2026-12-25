@@ -25,7 +25,7 @@ export function methodsTables({ hospitals, volume, ascNew, shares, citations, so
     if (!c) throw new Error(`citations.json has no ${id}`);
     return c;
   };
-  const quotes = { ma: quote('E27-MA'), asc618: quote('ASC27-618'), asc64629: quote('ASC27-64629'), labor: quote('OPPS27-labor-share'), cola: quote('IPPS27-COLA'), ihs: quote('OPPS27-IHS'), step1: quote('OPPS27-step1'), steps: quote('OPPS27-steps'), oppsColaHow: quote('OPPS27-COLA-how'), oppsCola: quote('OPPS27-COLA') };
+  const quotes = { ma: quote('E27-MA'), asc618: quote('ASC27-618'), asc64629: quote('ASC27-64629'), labor: quote('OPPS27-labor-share'), cola: quote('IPPS27-COLA'), copay: quote('OPPS27-copay'), ihs: quote('OPPS27-IHS'), step1: quote('OPPS27-step1'), steps: quote('OPPS27-steps'), oppsColaHow: quote('OPPS27-COLA-how'), oppsCola: quote('OPPS27-COLA') };
   if (hospitals) {
     // The page names two exclusions, Maryland and the Indian Health Service; another one must change the
     // wording, not hide in it.
@@ -148,8 +148,9 @@ function shareSection(t) {
 <ul class="plain">
 <li><strong>At a surgery center:</strong> the 20% coinsurance on the CY 2027 national ASC rate (Addendum AA).</li>
 <li><strong>In the hospital outpatient department:</strong> ${esc(t.shares.opps_share)}: ${money(d.part_a_inpatient)} in ${d.year}.</li>
-<li><strong>Plus the Part B deductible</strong> in either: ${money(d.part_b)} in ${d.year}.</li>
 </ul>
+<p>Both figures assume the Part B deductible, ${money(d.part_b)} in ${d.year}, is already met. If it is not, it comes off the payment rate first and the coinsurance applies to the rest (${cfr('419.41', '42 CFR 419.41(c)')} for the hospital; ${cfr('410.160')} for Part B generally), so the patient pays more in either setting.</p>
+<p>The share stays national after you pick a hospital. A hospital’s own copayment is the same percentage of its adjusted rate, the wage index and any rural add-on included, under the same cap (${fr(quotes.copay.cite)}).</p>
 <p>Deductibles: ${out(d.url, esc(d.source))}. Most Medigap plans pay the coinsurance; Medicare Advantage plans set their own. This is not advice for a patient. For what a procedure costs a patient, see medicare.gov’s ${out(PRICE_LOOKUP, 'Procedure Price Lookup')}.</p>
 <p>The 2027 additions are CMS’s own list, the file ${fr(a.cite)} points to: ${num(a.ipo_removed_2027)} codes removed from the inpatient-only list for 2027 (FR Doc. ${esc(rule.doc)}, ${fr(quotes.asc618.cite)}), plus ${extra}, added on commenters’ recommendation (${fr(quotes.asc64629.cite)}), for ${num(a.count)} in all. The build fails unless the removals on it number the rule’s ${num(a.ipo_removed_2027)}, the only other code is ${extra}, every code is on the CY 2027 Addendum AA, and none was on the CY 2026 list or is new to HCPCS. The lookup shows the line only for the ${num(a.ipo_removed_2027)} removals, from the date they leave the list, and not for one with no separate surgery-center payment; ${extra}, not a removal, gets none.</p>
 </section>`;
