@@ -1,7 +1,8 @@
 """The derived tables behind the hospital view and the patient share (see build.py).
 
     hospitals.json        every hospital the picker offers, with its FY 2027 impact-file factors,
-                          and the Maryland hospitals it names but does not offer; meta.drg_weights
+                          and the Maryland and Indian Health Service hospitals it names but does not
+                          offer; meta.drg_weights
                           has the Table 5 weight of every DRG the crosswalk prices and meta.rates
                           the IPPS rates the hospital formula reads, copied from crosswalk.json
                           (the browser's card model carries neither, and crosswalk.json must not
@@ -30,6 +31,12 @@ ASC_NEW, SHARES = "asc-new-2027.json", "patient-shares.json"
 TABLES = tuple(sorted((HOSPITALS, VOLUME, ASC_NEW, SHARES)))
 MARYLAND = "21"
 MARYLAND_REASON = "Maryland hospitals are paid under the state's all-payer model, not the IPPS."
+# Provider Type 8 (exposure_sources.PROVIDER_TYPES): paid under the IPPS but excluded from the OPPS
+# (42 CFR 419.20(b)(4)), so there is no outpatient rate to compare. Not every tribal hospital: some are
+# ordinary IPPS and OPPS hospitals in CMS's files, and stay offered.
+IHS_TYPE = 8
+IHS_REASON = ("Indian Health Service hospitals, some of them run by tribes, are paid an all-inclusive rate per visit "
+              "for outpatient care, not OPPS rates.")
 # The crosswalk.json meta.rates keys price.hospital_drg_payment reads, shipped in hospitals.json meta.
 HOSPITAL_RATES = ("operating", "operating_wi_le1", "capital", "labor_share", "labor_share_le1")
 COINSURANCE = 0.2                 # Part B coinsurance: the ASC share, and Addendum B's minimum copayment
@@ -80,10 +87,18 @@ def compared_codes(doc):
 
 # ---------------------------------------------------------------- tables
 
+def left_out(ccn, row):
+    """Why the picker does not offer an impact-file hospital: "maryland", "ihs", or None (it is offered)."""
+    if ccn.startswith(MARYLAND):
+        return "maryland"
+    return "ihs" if row["type"] == IHS_TYPE else None
+
+
 def hospitals_table(t):
-    offered = {ccn: row for ccn, row in sorted(t.impact.items()) if not ccn.startswith(MARYLAND)}
-    maryland = {ccn: {"name": row["name"], "state": row["state"]}
-                for ccn, row in sorted(t.impact.items()) if ccn.startswith(MARYLAND)}
+    rows = sorted(t.impact.items())
+    offered = {ccn: row for ccn, row in rows if left_out(ccn, row) is None}
+    maryland, ihs = ({ccn: {"name": row["name"], "state": row["state"]} for ccn, row in rows if left_out(ccn, row) == why}
+                     for why in ("maryland", "ihs"))
     labor = t.facts["opps_labor_share"]
     return {
         "meta": {
@@ -92,17 +107,18 @@ def hospitals_table(t):
             "state": "from the CCN's first two digits",
             "counts": {"offered": len(offered), "teaching": sum(1 for row in offered.values() if row["tchop"] > 0),
                        "in_file": len(t.impact), "teaching_in_file": sum(1 for row in t.impact.values() if row["tchop"] > 0),
-                       "maryland": len(maryland)},
-            "maryland": MARYLAND_REASON, "maryland_prefix": MARYLAND,
+                       "maryland": len(maryland), "ihs": len(ihs)},
+            "maryland": MARYLAND_REASON, "maryland_prefix": MARYLAND, "ihs": IHS_REASON,
             "provider_types": {str(code): label for code, label in sorted(xs.PROVIDER_TYPES.items())},
             "opps_labor_share": labor["value"], "opps_labor_share_cite": labor["cite"],
         },
         "hospitals": offered,
         "maryland": maryland,
+        "ihs": ihs,
     }
 
 
-def volume_table(doc, t, offered):
+def volume_table(doc, t, offered, ihs):
     drgs = crosswalk_drgs(doc)
     used = set(drgs)
     volume, dropped = {}, {}
@@ -113,7 +129,9 @@ def volume_table(doc, t, offered):
         if ccn in offered:
             volume[ccn] = kept
         else:
-            dropped[ccn] = "Maryland (all-payer model)" if ccn.startswith(MARYLAND) else "not in the FY 2027 impact file"
+            dropped[ccn] = ("Maryland (all-payer model)" if ccn.startswith(MARYLAND)
+                            else "Indian Health Service (not paid under the OPPS)" if ccn in ihs
+                            else "not in the FY 2027 impact file")
     return {
         "meta": {
             "source": source_meta("mup-inp-2024"), "data_year": 2024, "column": xs.MUP_KEYS["count"],
@@ -180,5 +198,5 @@ def assemble(doc, removed, t):
     hospitals = hospitals_table(t)
     hospitals["meta"]["drg_weights"] = drg_weights(doc, t)
     hospitals["meta"]["rates"] = {key: doc["meta"]["rates"][key] for key in HOSPITAL_RATES}
-    return {HOSPITALS: hospitals, VOLUME: volume_table(doc, t, hospitals["hospitals"]),
+    return {HOSPITALS: hospitals, VOLUME: volume_table(doc, t, hospitals["hospitals"], hospitals["ihs"]),
             ASC_NEW: asc_new_table(removed, t), SHARES: shares_table(doc, t)}

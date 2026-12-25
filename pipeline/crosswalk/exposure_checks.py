@@ -57,7 +57,7 @@ def run(report, doc, tables, removed, t):
 
 
 def _hospitals(report, table, t):
-    offered, maryland, counts = table["hospitals"], table["maryland"], table["meta"]["counts"]
+    offered, maryland, ihs, counts = table["hospitals"], table["maryland"], table["ihs"], table["meta"]["counts"]
     expected = t.facts["expected"]
     problems = []
     low, high = expected["hospitals_offered"]
@@ -67,7 +67,7 @@ def _hospitals(report, table, t):
     for ccn, row in t.impact.items():
         if row["tchop"] > 0:
             in_file += 1
-            teaching += not ccn.startswith(MARYLAND)
+            teaching += exposure.left_out(ccn, row) is None
     if in_file != expected["teaching_in_file"]:
         problems.append("%d impact-file rows with TCHOP > 0, expected %d" % (in_file, expected["teaching_in_file"]))
     if (counts["teaching"], counts["teaching_in_file"]) != (teaching, in_file):
@@ -75,17 +75,21 @@ def _hospitals(report, table, t):
     problems += ["%s: Maryland hospital offered" % ccn for ccn in offered if ccn.startswith(MARYLAND)]
     if sorted(maryland) != sorted(ccn for ccn in t.impact if ccn.startswith(MARYLAND)):
         problems.append("the Maryland list is not every CCN starting %s" % MARYLAND)
-    if set(offered) | set(maryland) != set(t.impact):
-        problems.append("hospitals plus Maryland is not the impact file")
+    problems += ["%s: Indian Health Service hospital offered" % ccn for ccn in offered if t.impact[ccn]["type"] == exposure.IHS_TYPE]
+    if len(ihs) != expected["ihs"] or any(t.impact[ccn]["type"] != exposure.IHS_TYPE for ccn in ihs):
+        problems.append("%d Indian Health Service hospitals listed, expected the %d of Provider Type %d" % (
+            len(ihs), expected["ihs"], exposure.IHS_TYPE))
+    if set(offered) | set(maryland) | set(ihs) != set(t.impact):
+        problems.append("hospitals plus Maryland and the Indian Health Service is not the impact file")
     report.check("hospitals from the impact file", problems,
-                 "%d offered (%d in the file less %d in Maryland); %d teaching (%d in the file with TCHOP > 0)" % (
-                     len(offered), len(t.impact), len(maryland), counts["teaching"], in_file))
+                 "%d offered (%d in the file less %d in Maryland and %d Indian Health Service); %d teaching (%d in the file with "
+                 "TCHOP > 0)" % (len(offered), len(t.impact), len(maryland), len(ihs), counts["teaching"], in_file))
 
 
 def _states(report, table, t):
     """The state from the CCN agrees with the state CMS gives in the 2024 discharge file."""
     problems = []
-    for ccn, row in list(table["hospitals"].items()) + list(table["maryland"].items()):
+    for ccn, row in list(table["hospitals"].items()) + list(table["maryland"].items()) + list(table["ihs"].items()):
         listed = t.mup_states.get(ccn)
         if listed and listed != row["state"]:
             problems.append("%s: CCN gives %s, 2024 discharge file says %s" % (ccn, row["state"], listed))

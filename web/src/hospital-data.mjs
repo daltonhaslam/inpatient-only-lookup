@@ -1,6 +1,6 @@
 // Build-time: the hospital files Revenue at stake loads on first use, from the committed
 // pipeline/derived/hospitals.json and drg-volume.json. Nothing here reaches the national page.
-//   hospitalList: one small list for the picker (search, labels, the Maryland reason) plus the
+//   hospitalList: one small list for the picker (search, labels, the hospitals not offered and why) plus the
 //     constants the math needs (hospitals.json meta: rates, drg_weights, opps_labor_share).
 //   hospitalRecord: one hospital's factors and its 2024 counts, for data/h.<hash>/<ccn>.json.
 import { teaching } from './hospital-math.mjs';
@@ -32,8 +32,9 @@ export function drgSeverity(title) {
 }
 
 /**
- * {meta: {rates, drg_weights, drg_sev, opps_labor_share, maryland, source, volume_year}, states: {code: name},
- *  h: [[ccn, name or null, state, teaching 0|1|2]], md: [[ccn, name]]}, in CCN order.
+ * {meta: {rates, drg_weights, drg_sev, opps_labor_share, maryland, ihs, source, volume_year}, states: {code: name},
+ *  h: [[ccn, name or null, state, teaching 0|1|2]], md: [[ccn, name]], ihs: [[ccn, name, state]]}, in CCN order.
+ * md and ihs: the Maryland and Indian Health Service hospitals, not offered (meta.maryland and meta.ihs say why).
  * model: the normalized crosswalk (stake-data.mjs normalize), for drg_sev: {DRG: severity} from the
  * MS-DRG titles of the DRGs the crosswalk prices (CMS's public titles; no CPT text). volumeMeta:
  * drg-volume.json meta, for volume_year (the counts' data year, which the folds and the CSV name).
@@ -41,14 +42,16 @@ export function drgSeverity(title) {
 export function hospitalList(doc, model, volumeMeta) {
   const { meta } = doc;
   const rows = Object.entries(doc.hospitals).sort(([a], [b]) => a.localeCompare(b));
-  const used = new Set([...rows.map(([, h]) => h.state), 'MD']);
+  const ihs = Object.entries(doc.ihs).sort(([a], [b]) => a.localeCompare(b));
+  const used = new Set([...rows, ...ihs].map(([, h]) => h.state).concat('MD'));
   const missing = [...used].filter((code) => !STATES[code]);
   if (missing.length) throw new Error(`hospitals.json has state codes with no name in web/src/hospital-data.mjs: ${missing.join(', ')}`);
   return {
-    meta: { rates: meta.rates, drg_weights: meta.drg_weights, drg_sev: drgSeverities(model), opps_labor_share: meta.opps_labor_share, maryland: meta.maryland, source: meta.source, volume_year: volumeMeta.data_year },
+    meta: { rates: meta.rates, drg_weights: meta.drg_weights, drg_sev: drgSeverities(model), opps_labor_share: meta.opps_labor_share, maryland: meta.maryland, ihs: meta.ihs, source: meta.source, volume_year: volumeMeta.data_year },
     states: Object.fromEntries([...used].sort().map((code) => [code, STATES[code]])),
     h: rows.map(([ccn, h]) => [ccn, h.name, h.state, TEACHING.indexOf(teaching(h))]),
     md: Object.entries(doc.maryland).sort(([a], [b]) => a.localeCompare(b)).map(([ccn, h]) => [ccn, h.name]),
+    ihs: ihs.map(([ccn, h]) => [ccn, h.name, h.state]),
   };
 }
 

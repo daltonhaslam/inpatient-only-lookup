@@ -20,6 +20,9 @@ describe('the files the build ships', () => {
     assert.deepEqual(list.meta.drg_weights, hospitals.meta.drg_weights);
     assert.equal(list.meta.opps_labor_share, hospitals.meta.opps_labor_share);
     assert.equal(list.meta.maryland, hospitals.meta.maryland);
+    assert.equal(list.ihs.length, hospitals.meta.counts.ihs);
+    assert.equal(list.meta.ihs, hospitals.meta.ihs);
+    assert.ok(!list.h.some(([ccn]) => list.ihs.some(([out]) => out === ccn)), 'none of them is offered');
     for (const [, , state] of list.h) assert.ok(list.states[state], `no name for state ${state}`);
     assert.ok(list.states.MD);
     const teaching = list.h.filter((row) => row[3] === 2).length;
@@ -61,6 +64,9 @@ describe('the files the build ships', () => {
     const index = hospitalIndex(list);
     for (const q of ['ohsu', '380009', 'ohsu or', 'ohsu oregon']) assert.equal(findHospitals(index, q).matches[0].ccn, '380009', q);
     assert.equal(findHospitals(index, 'meritus').maryland, true);
+    assert.deepEqual([findHospitals(index, 'gallup indian'), findHospitals(index, '020026')].map((r) => [r.total, r.ihs]), [[0, true], [0, true]]);
+    assert.equal(findHospitals(index, 'medical').ihs, false);   // hundreds of options: nobody misses one
+    assert.equal(findHospitals(index, 'alaska').ihs, true);
   });
   test('a query that is a state (its code or its name) lists that state’s hospitals first, not names that start with it', () => {
     const index = hospitalIndex(list);

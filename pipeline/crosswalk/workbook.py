@@ -76,6 +76,11 @@ def maryland_status(meta):
     return "%s %s" % (meta["maryland"], NATIONAL_FALLBACK)
 
 
+def ihs_status(meta):
+    """The status line for an Indian Health Service CCN: hospitals.json meta.ihs, then the fallback."""
+    return "%s %s" % (meta["ihs"], NATIONAL_FALLBACK)
+
+
 ASC_SHARE, OPPS_SHARE = "Patient share at ASC (national)", "Patient share at hospital outpatient (national)"
 ASC_MORE = "ASC costs patient more"
 CROSSWALK_COLUMNS = [
@@ -412,7 +417,7 @@ def _hospitals_sheet(wb, hospitals):
     header = [label.format(**meta["columns"]) for _, label, *_ in HOSPITAL_COLUMNS]
     rows = [[dict(offered[ccn], ccn=ccn).get(key) if key else None for key, *_ in HOSPITAL_COLUMNS] for ccn in sorted(offered)]
     note = ("%d hospitals: every hospital the site's picker offers, factors as CMS wrote them (fractions: 0.31139 = "
-            "31.139%%). Not listed: Maryland. %s" % (len(rows), meta["maryland"]))
+            "31.139%%). Not listed: Maryland and Indian Health Service hospitals. %s %s" % (len(rows), meta["maryland"], meta["ihs"]))
     columns = list(enumerate(HOSPITAL_COLUMNS, 1))
     return _lookup_sheet(wb, "Hospitals", "FY 2027 IPPS hospitals and their payment factors", header, rows, meta["source"],
                          [9, 44, 6, 12, 12, 12, 11, 11, 11, 11, 11, 11, 11],
@@ -448,9 +453,11 @@ def _inputs_sheet(wb, doc, hospitals):
     found = "INDEX(%s,HospitalRow)"
     prefix = meta["maryland_prefix"]
     ws["C4"] = ('=IF(HospitalKey="",{national},IF(ISNUMBER(HospitalRow),"Hospital: "&IF({name}="","(no name in CMS\'s file)",'
-                '{name})&", "&{state}&", CCN "&{ccn},IF(LEFT(HospitalKey,{n})={prefix},{maryland},{not_found})))').format(
+                '{name})&", "&{state}&", CCN "&{ccn},IF(LEFT(HospitalKey,{n})={prefix},{maryland},'
+                'IF(ISNUMBER(MATCH(HospitalKey,HospIHS,0)),{ihs},{not_found}))))').format(
         national=_text(NATIONAL_STATUS), name=found % "HospName", state=found % "HospState", ccn=found % "HospCCN",
-        n=len(prefix), prefix=_text(prefix), maryland=_text(maryland_status(meta)), not_found=_text(NOT_FOUND))
+        n=len(prefix), prefix=_text(prefix), maryland=_text(maryland_status(meta)),
+        ihs=_text(ihs_status(meta)), not_found=_text(NOT_FOUND))
     ws["C4"].font = Font(bold=True)
     for name, ref in (("HospitalCCN", "$B$4"), ("HospitalKey", "$B$5"), ("HospitalRow", "$B$6"), ("HospitalStatus", "$C$4")):
         _name(wb, name, "Inputs", ref)
@@ -484,6 +491,14 @@ def _inputs_sheet(wb, doc, hospitals):
         cell.font, cell.number_format = Font(bold=True), CURRENCY
         ws.cell(row=r, column=6, value=formula)
         _name(wb, name, "Inputs", "$E$%d" % r)
+    # The Indian Health Service hospitals, so the status line can say why one of their CCNs is not found.
+    r += 2
+    ws.cell(row=r, column=1, value="Indian Health Service hospitals, not on the Hospitals tab (name, then CCN)").font = Font(bold=True)
+    first = r + 1
+    for r, (ccn, row) in enumerate(sorted(hospitals["ihs"].items()), first):
+        _put(ws, r, 1, "%s, %s" % (row["name"] or "(no name in CMS's file)", row["state"]))
+        ws.cell(row=r, column=3, value=ccn).number_format = "@"
+    _name(wb, "HospIHS", "Inputs", "$C$%d:$C$%d" % (first, r))
     ws.freeze_panes = "A%d" % (INPUT_HEADER_ROW + 1)
     return ws
 
@@ -547,13 +562,13 @@ def _readme_sheet(wb, doc, hospitals, shares, year):
         ("Type a hospital's six-digit CCN in the yellow Hospital CCN cell. Its FY 2027 wage index, capital GAF, operating "
          "and capital IME and DSH come from the Hospitals tab (%s) and the outpatient rate, inpatient low and high, "
          "IME + DSH, the gaps and the Per year tab recalculate. A value in a yellow 'Your value' cell overrides that one "
-         "factor; the 'Used' column shows what the formulas use. A CCN not on the Hospitals tab, or a Maryland hospital's "
-         "CCN, leaves national values and says so beside the cell. %s "
+         "factor; the 'Used' column shows what the formulas use. A CCN not on the Hospitals tab, a Maryland or an Indian Health "
+         "Service hospital's included, leaves national values and says so beside the cell. %s %s "
          "The labor share and standardized amount follow the wage index used (Table 1A above 1, Table 1B at 1 or below). "
          "Amounts are computed unrounded and rounded for display, so parts may differ from a total by a cent. "
          "Do not type over the formulas on the Crosswalk tab. The DRG weights and APC rates tabs hold the CMS figures "
          "the formulas look up, and the DRG weights tab each DRG's payment and IME + DSH at the hospital."
-         % (impact["label"], hospitals["meta"]["maryland"]), None),
+         % (impact["label"], hospitals["meta"]["maryland"], hospitals["meta"]["ihs"]), None),
         ("", None),
         ("Per year", "h"),
         ("The Per year tab has one row per DRG on the Crosswalk tab: the payment and add-ons per case at the hospital, "

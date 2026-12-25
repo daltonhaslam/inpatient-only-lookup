@@ -25,11 +25,12 @@ export function methodsTables({ hospitals, volume, ascNew, shares, citations, so
     if (!c) throw new Error(`citations.json has no ${id}`);
     return c;
   };
-  const quotes = { ma: quote('E27-MA'), asc618: quote('ASC27-618'), asc64629: quote('ASC27-64629'), labor: quote('OPPS27-labor-share'), cola: quote('IPPS27-COLA') };
+  const quotes = { ma: quote('E27-MA'), asc618: quote('ASC27-618'), asc64629: quote('ASC27-64629'), labor: quote('OPPS27-labor-share'), cola: quote('IPPS27-COLA'), ihs: quote('OPPS27-IHS') };
   if (hospitals) {
-    // The page says Maryland is the one exclusion; another one must change the wording, not hide in it.
-    const { in_file: inFile, offered, maryland } = hospitals.meta.counts;
-    if (inFile - offered !== maryland) throw new Error(`hospitals.json leaves out ${inFile - offered} hospitals, ${maryland} of them Maryland: Methods says Maryland is the only exclusion`);
+    // The page names two exclusions, Maryland and the Indian Health Service; another one must change the
+    // wording, not hide in it.
+    const { in_file: inFile, offered, maryland, ihs } = hospitals.meta.counts;
+    if (inFile - offered !== maryland + ihs) throw new Error(`hospitals.json leaves out ${inFile - offered} hospitals, ${maryland} in Maryland and ${ihs} of the Indian Health Service: Methods says those are the only exclusions`);
   }
   const rule = sources.sources.find((s) => s.id === quotes.asc618.source);
   if (!rule || !rule.doc) throw new Error(`sources.json has no Federal Register document ${quotes.asc618.source}`);
@@ -99,7 +100,11 @@ function hospitalSections(t, r) {
 </ol>
 <p>The hospital factors come from CMS’s ${out(h.source.landing, esc(h.source.label))} (${esc(h.source.file)}): its modeled values for each IPPS hospital, not a hospital’s actual payments. The counts come from CMS’s ${out(v.source.landing, esc(v.source.label))} (${esc(v.source.file)}). The rates run on two calendars, as above: FY 2027 for inpatient, CY 2027 for outpatient. The counts are ${v.data_year} discharges.</p>
 ${factorTable(t, r)}
-<p>The picker offers ${num(counts.offered)} of the ${num(counts.in_file)} hospitals in the impact file; ${num(counts.teaching)} of them are teaching hospitals (operating IME above 0). The other ${num(counts.maryland)} Maryland hospitals are left out: ${esc(h.maryland)} Puerto Rico’s hospitals are in.</p>
+<p>The picker offers ${num(counts.offered)} of the ${num(counts.in_file)} hospitals in the impact file; ${num(counts.teaching)} of them are teaching hospitals (operating IME above 0). Two groups are left out. Puerto Rico’s hospitals are in.</p>
+<ul class="plain">
+<li><strong>${num(counts.maryland)} Maryland hospitals.</strong> ${esc(h.maryland)}</li>
+<li><strong>${num(counts.ihs)} Indian Health Service hospitals</strong> (Provider Type 8 in the impact file). ${esc(h.ihs)} They are excluded from the OPPS (${cfr('419.20', '42 CFR 419.20(b)(4)')}; ${fr(t.quotes.ihs.cite)}), so there is no outpatient rate to compare. Other tribal hospitals that CMS pays under the OPPS are in.</li>
+</ul>
 </section>
 
 <section class="block" aria-labelledby="m-left-h">

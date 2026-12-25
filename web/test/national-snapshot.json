@@ -1,13 +1,13 @@
 {
  "revenue-at-stake/index.html": "c59d5973f314f5ccec96df3a3b4c52f08f4bd48c1308e53073ccb07adf7e8378",
- "revenue-at-stake/help-review/index.html": "ed52d87fc6121c8a069a3748701c6ff2bc31866adab617af238d81154612c89f",
- "revenue-at-stake/methods/index.html": "e9334f1a37c3022b55b18466875370a786aa388382c3a46c099ba9d2740eef79",
+ "revenue-at-stake/help-review/index.html": "7a89223dc4f920ab5687fd3236d3045a0bbfdb574ae35fdf004cc6e170273fe5",
+ "revenue-at-stake/methods/index.html": "fe9c313aa438339a07d49fb5aade6f71b44a757458d52c82e05a758d7696731e",
  "index.html": "5013d75676e7bb54e17a2814a5cae059cc0c3a51d20346ec9b045732dcd9cf47",
  "code/*/index.html (1861 pages)": "a4752bd8969afcde0588874fe1a130802ca045071732e57da83a69ff02ffb550",
  "code pages: share line and hospital link (849 compared codes)": "afcdf970cf8eb84e4e7c97144b65f59c2f5d4dde9322ca7b2e12c93c0cb39989",
  "data/stake.2460cc82fc.json": "2460cc82fc0b98d46019926598ed382485f61a12d2c7c7a8762c0802e3ed1b2a",
  "data/revenue-at-stake.csv": "243acd31a70588a41e9436bd1efdc121c6de25a8324b73cd8dd2267b39d7947a",
  "data/revenue-at-stake.csv: patient-share columns (opps, asc, asc more)": "cefc165977b144ceb10b4b733bda486ef2ab61032f59ae36ba478a333956f105",
- "data/revenue-at-stake.xlsx": "fc17ee09099d07a78b20e9da01f0da8243c51bb3118dfce37dc6915f27fa7a8a",
+ "data/revenue-at-stake.xlsx": "52f47219c18fa1d8a39de726fd09d62d62e08d8d4fd3888d8f5dc5b19722ea1c",
  "browser cards, national (stake-card.mjs card, detail off)": "6b5048d3e94faaa4c82085995099888d867cc2a7e2d381f3494727df982e36ed"
 }

@@ -51,6 +51,8 @@ test('what is left out, with the CFR cites; MA in one sentence with its quote; M
   const { meta } = read('pipeline/derived/hospitals.json');
   assert.ok(text.includes(meta.maryland), 'the Maryland reason');
   assert.ok(text.includes(`${meta.counts.maryland} Maryland hospitals`), 'how many');
+  assert.ok(text.includes(meta.ihs) && text.includes(`${meta.counts.ihs} Indian Health Service hospitals`), 'the Indian Health Service, with the reason');
+  assert.ok(html.includes(CFR['419.20']) && html.includes(frLink(cites['OPPS27-IHS'].cite)));
 });
 
 test('IME and DSH are defined once at the top of the hospital section, with their CFR sections and CMS’s names', () => {
@@ -89,7 +91,7 @@ test('the data years read as calendars: FY 2027 inpatient, CY 2027 outpatient, 2
   for (const words of ['FY 2027', 'CY 2027', '2024']) assert.ok(text.includes(words), words);
 });
 
-test('the Maryland sentence holds only while Maryland is the one exclusion: another one fails the build', () => {
+test('Maryland and the Indian Health Service are the only exclusions: another one fails the build', () => {
   const hospitals = read('pipeline/derived/hospitals.json');
   hospitals.meta = { ...hospitals.meta, counts: { ...hospitals.meta.counts, offered: hospitals.meta.counts.offered - 1 } };
   assert.throws(() => tablesFrom({ hospitals }), /Maryland/);

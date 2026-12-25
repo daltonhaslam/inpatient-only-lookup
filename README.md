@@ -37,7 +37,7 @@ pipeline/fetch.py         downloads them to data/raw/ (not in the repo)
 pipeline/build.py         parses them, builds each code's dated history, and reconciles it
 pipeline/derived/         the result: small JSON tables, committed
 pipeline/rules.json       facts about each final rule: citations, stated counts, printed code lists
-pipeline/citations.json   157 passages quoted from the Federal Register, each checked against its page
+pipeline/citations.json   172 passages quoted from the Federal Register, each checked against its page
 data/labels.json          this project's own plain-language procedure labels
 web/                      the static site, generated from the tables above
 ```
@@ -103,7 +103,9 @@ teaching and DSH add-ons. Each card gains the split by DRG and a per-year ceilin
 traditional Medicare discharges, plus estimated Medicare Advantage cases (operating IME only). Counts can be edited
 on the page and are never saved. Uncompensated care, outliers, quality programs, SCH/MDH hospital-specific rates and
 direct GME are left out, each with its reason on the Methods page. Maryland hospitals are not offered: they are paid
-under the state's all-payer model. The national page loads nothing extra; the hospital list and each hospital's
+under the state's all-payer model. Nor are the 26 Indian Health Service hospitals (Provider Type 8 in the impact file):
+their outpatient care is paid at an all-inclusive rate per visit, not under the OPPS (42 CFR 419.20(b)(4)). A search or
+a saved link for either says why. The national page loads nothing extra; the hospital list and each hospital's
 small file load on first use. The URL carries the hospital (`?h=<CCN>`) only after a pick.
 
 **Patient's share.** The code page of each compared code, and the lookup answer for the codes CMS adds to the ASC
@@ -179,8 +181,8 @@ python3 pipeline/crosswalk/mapper.py check data/crosswalk/passes/a/m01.json
 
 `pipeline/crosswalk/verify_workbook.py` recomputes the workbook with an independent evaluator: the national
 amounts against `crosswalk.json` to the cent, your own wage index, OHSU (CCN 380009) against the anchors in
-`facts.json` including a per-year row, a hospital with no add-ons, a Maryland CCN, and the Alaska or Hawaii hospital with the
-highest cost-of-living factor. The six evaluations run in parallel, about a minute and a half in all. Make the virtual environment outside the repository (nothing ignores it here):
+`facts.json` including a per-year row, a hospital with no add-ons, a Maryland CCN, an Indian Health Service CCN, and the Alaska or Hawaii hospital with the
+highest cost-of-living factor. The seven evaluations run in parallel, about a minute and a half in all. Make the virtual environment outside the repository (nothing ignores it here):
 
 ```bash
 python3 -m venv ~/.venvs/iol-verify && ~/.venvs/iol-verify/bin/pip install formulas openpyxl

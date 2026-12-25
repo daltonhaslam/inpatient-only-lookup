@@ -15,8 +15,8 @@ Evaluates the workbook as shipped and copies with inputs typed in (in parallel),
    hospital formula (the reference the site is held to).
 4. A hospital with no IME or DSH and a wage index below 1, its CCN typed as a number (leading zero
    dropped): every Crosswalk amount against price.py, IME + DSH $0, no MA estimate.
-5. A Maryland CCN: the status reads hospitals.json's Maryland reason, and every Crosswalk amount
-   stays national (against crosswalk.json).
+5. A Maryland CCN and an Indian Health Service CCN: the status reads hospitals.json's reason, and every
+   Crosswalk amount stays national (against crosswalk.json).
 No scenario may leave an error value (#N/A, #VALUE!, ...) on the Crosswalk, Per year or Inputs tab.
 Needs: python3 -m venv V && V/bin/pip install formulas openpyxl. Exits 1 on any mismatch.
 """
@@ -184,7 +184,7 @@ def main(argv=None):
     trad = ("Per year", "%s%d" % (py_col[wbk.PY_TRAD], drg_row[count_drg]))
     plain_ccn = next(c for c, h in sorted(table["hospitals"].items()) if c.startswith("0") and h["wi"] < 1
                      and not any(h[k] for k in ("tchop", "tchcp", "dshopp", "dshcpp")))
-    maryland = sorted(table["maryland"])[0]
+    maryland, ihs = sorted(table["maryland"])[0], sorted(table["ihs"])[0]
     # Alaska or Hawaii: the operating COLA on the nonlabor portion (91 FR 50387); the highest one.
     cola_ccn = max(table["hospitals"], key=lambda c: (table["hospitals"][c]["cola"], c))
     # A row whose family's lowest DRG is 165 (the wage-index and Maryland samples).
@@ -200,6 +200,7 @@ def main(argv=None):
                      "ohsu": typed_copy(args.xlsx, {ccn: anchors["ccn"], trad: count}, folder, "ohsu"),
                      "plain": typed_copy(args.xlsx, {ccn: int(plain_ccn), trad: count}, folder, "plain"),
                      "maryland": typed_copy(args.xlsx, {ccn: maryland}, folder, "maryland"),
+                     "ihs": typed_copy(args.xlsx, {ccn: ihs}, folder, "ihs"),
                      "cola": typed_copy(args.xlsx, {ccn: cola_ccn}, folder, "cola")}
         with ProcessPoolExecutor(max_workers=min(len(scenarios), os.cpu_count() or 1)) as pool:
             results = dict(zip(scenarios, pool.map(evaluate, scenarios.values())))
@@ -271,12 +272,13 @@ def main(argv=None):
                     "%s: per year IME + DSH $0, no MA estimate" % label)
         report.clean(label, values)
 
-        # 5. Maryland: not offered, so national values, and the status gives hospitals.json's reason.
-        values, label = results["maryland"], "CCN %s (Maryland)" % maryland
-        report.line(values["INPUTS"][status] == wbk.maryland_status(table["meta"]),
-                    "%s: status reads %r" % (label, values["INPUTS"][status]))
-        report.rows(label, values, header, national, "crosswalk.json (national)")
-        report.clean(label, values)
+        # 5. Maryland and the Indian Health Service: not offered, so national values, and the status gives
+        # hospitals.json's reason.
+        for key, sample, what, reason in (("maryland", maryland, "Maryland", wbk.maryland_status), ("ihs", ihs, "Indian Health Service", wbk.ihs_status)):
+            values, label = results[key], "CCN %s (%s)" % (sample, what)
+            report.line(values["INPUTS"][status] == reason(table["meta"]), "%s: status reads %r" % (label, values["INPUTS"][status]))
+            report.rows(label, values, header, national, "crosswalk.json (national)")
+            report.clean(label, values)
 
         # 6. Alaska or Hawaii: every amount against price.py with the hospital's COLA, and the COLA moves
         # DRG 165's operating base by exactly weight x OpStd x (1 - LaborShare) x (COLA - 1).
