@@ -75,6 +75,15 @@ export function ratesWords(addOns, cola = 1) {
 }
 
 /**
+ * What a hospital's outpatient rate is adjusted by, beside its national rate: "wage index", "wage index and
+ * 7.1% rural add-on", "wage index, cost-of-living adjustment and 7.1% rural add-on". h: a hospitals.json record.
+ */
+export const outpatientWords = (h) => series(['wage index', ...(h.cola !== 1 ? ['cost-of-living adjustment'] : []), ...(h.opps_rural > 0 ? [ruralWords(h)] : [])]);
+
+/** The OPPS add-on at a rural sole community or essential access community hospital: "7.1% rural add-on". */
+export const ruralWords = (h) => `${pct(h.opps_rural)} rural add-on`;
+
+/**
  * What the split's add-on rows hold: "IME and DSH each include their capital part" when each has both
  * parts, else per add-on: "IME here is capital IME only; DSH includes its capital part".
  */

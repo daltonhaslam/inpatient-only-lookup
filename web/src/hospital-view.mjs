@@ -7,20 +7,21 @@ import { esc } from './views.mjs';
 import { num } from './engine.mjs';
 import { card, money } from './stake-card.mjs';
 import { hospitalContext, hospitalItem, summary as summarize, teaching } from './hospital-math.mjs';
-import { fractionWord, pct, addOnsOf, addOnsSpelled, ratesWords, series } from './hospital-words.mjs';
+import { fractionWord, pct, addOnsOf, addOnsSpelled, ratesWords, outpatientWords, ruralWords, series } from './hospital-words.mjs';
 import { shortName, TEACHING_LABEL } from './hospital-pick.mjs';
 import { foldsHtml, yearUpdate } from './hospital-folds.mjs';
 import { hospitalCsvRows, hospitalCsvName } from './hospital-csv.mjs';
 
 /**
- * "Teaching · IME 31.1% · DSH 7.0% · wage index 1.19". IME and DSH are CMS's operating factors
+ * "Teaching · IME 31.1% · DSH 7.0% · wage index 1.19", then the cost-of-living adjustment (Alaska and Hawaii)
+ * and the outpatient rural add-on (rural sole community hospitals) where the hospital has one. IME and DSH are CMS's operating factors
  * (TCHOP, DSHOPP); the capital ones apply too, and the summary's note says so.
  */
 export function facts(h) {
   const kind = teaching(h);
   const teach = kind === 'teaching' ? `${TEACHING_LABEL.teaching} · IME ${pct(h.tchop)}` : TEACHING_LABEL[kind];
   const dsh = h.dshopp > 0 ? `DSH ${pct(h.dshopp)}` : h.dshcpp > 0 ? 'Capital DSH only' : 'No DSH';
-  return `${teach} · ${dsh} · wage index ${h.wi.toFixed(2)}${h.cola !== 1 ? ` · cost-of-living ${h.cola.toFixed(2)}` : ''}`;
+  return `${teach} · ${dsh} · wage index ${h.wi.toFixed(2)}${h.cola !== 1 ? ` · cost-of-living ${h.cola.toFixed(2)}` : ''}${h.opps_rural > 0 ? ` · outpatient ${ruralWords(h)}` : ''}`;
 }
 
 /**
@@ -87,18 +88,20 @@ export const hospitalLede = (html) => html.replace(LEDE_NATIONAL, LEDE_HOSPITAL)
  * The add-on words on a hospital's cards, built once per view from addOnsOf(): the outpatient note, the
  * fine print (its factors by side, ratesWords()) and the Includes line and bar legend's names.
  */
-function cardWords(name, addOns, cola) {
+function cardWords(name, addOns, h) {
   const names = addOns.map((a) => a.name);
+  const rates = `${ratesWords(addOns, h.cola)}${h.opps_rural > 0 ? `; outpatient, plus the ${ruralWords(h)}` : ''}`;
   return {
     opNote: `No ${series(names, 'or')} add-on in either outpatient setting.`,
-    fine: addOns.length ? `${name} rates: ${ratesWords(addOns, cola)}.` : `${name} rates: ${ratesWords([], cola)}. This hospital gets no IME or DSH.`,
+    fine: addOns.length ? `${name} rates: ${rates}.` : `${name} rates: ${rates}. This hospital gets no IME or DSH.`,
     addOns: series(names),
+    outpatient: outpatientWords(h),
   };
 }
 
 /**
  * The words a hospital's card says around its figures (stake-card.mjs NATIONAL_CARD has the national
- * ones): whose rates, the national rate beside the wage-adjusted one, the surgery center kept national
+ * ones): whose rates, the national rate beside the adjusted one, the surgery center kept national
  * (ASC wage rules differ), the add-ons it gets by name (words: cardWords()), and a link to the code
  * page's national work in place of Show the work.
  */
@@ -106,7 +109,7 @@ function cardVariant(item, name, words) {
   return {
     gapLead: `If billed outpatient, ${name} is paid`,
     ascLabel: 'Surgery center (ASC), national',
-    rateNote: item.op.national !== undefined ? `With its wage index; national rate ${money(item.op.national)}` : '',
+    rateNote: item.op.national !== undefined ? `With its ${words.outpatient}; national rate ${money(item.op.national)}` : '',
     opNote: item.addOn ? words.opNote : '',
     fine: words.fine,
     addOns: words.addOns,
@@ -138,7 +141,7 @@ export function createView({ list, record, ccn, data, meta }) {
   const name = shortName({ ccn, name: record.name });
   // The hospital's add-ons and every sentence built from them, once per view.
   const addOns = addOnsOf(record);
-  const words = cardWords(name, addOns, record.cola);
+  const words = cardWords(name, addOns, record);
   const items = data.items.map((item) => hospitalItem(item, ctx));
   const byCode = Object.fromEntries(items.map((item) => [item.code, item]));
   const s = summarize(data.items, ctx);

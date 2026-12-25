@@ -36,7 +36,15 @@ class Sources(unittest.TestCase):
             self.assertIn(source_id, ids, name)
 
     def test_impact_file_ohsu(self):
-        self.assertEqual(xs.load_impact()["380009"], OHSU)
+        want = {key: value for key, value in OHSU.items() if key != "opps_rural"}      # from the OPPS impact file
+        self.assertEqual(xs.load_impact()["380009"], want)
+
+    def test_opps_impact_file(self):
+        opps = xs.load_opps_impact()
+        self.assertEqual(len(opps), 3544)
+        self.assertEqual(sum(1 for h in opps.values() if h["rural"]), 410)
+        self.assertEqual(opps["380009"], {"rural": False, "cola": 1.0, "wi": 1.1907})
+        self.assertEqual((opps["020024"]["rural"], opps["020024"]["cola"]), (True, 1.44))
 
     def test_impact_file_counts(self):
         impact = xs.load_impact()

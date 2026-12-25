@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { hospitalParam, queryString, DEFAULTS } from '../src/stake-engine.mjs';
-import { hospitalIndex, findHospitals, optionName, shortName, pickerMessage, LIMIT } from '../src/hospital-pick.mjs';
+import { hospitalIndex, findHospitals, optionName, shortName, pickerMessage, notOffered, LIMIT } from '../src/hospital-pick.mjs';
 
 describe('URL state: the hospital', () => {
   test('a six-digit CCN is kept', () => {
@@ -38,6 +38,7 @@ const list = {
     ['500001', 'Orcas Island Hospital', 'WA', 1],
   ],
   md: [['210001', 'Meritus Medical Center'], ['210009', 'Johns Hopkins Hospital, The']],
+  ihs: [['500099', 'Example Indian Medical Center', 'WA']],
 };
 const index = hospitalIndex(list);
 const ccns = (result) => result.matches.map((h) => h.ccn);
@@ -103,14 +104,30 @@ describe('picker search', () => {
 });
 
 describe('picker messages', () => {
-  const MD = 'Maryland hospitals are paid under the state’s all-payer model, not the IPPS.';
+  const reasons = { maryland: 'Maryland hospitals are paid under the state’s all-payer model, not the IPPS.', ihs: 'Indian Health Service hospitals are paid a rate per visit.' };
+  const MD = reasons;
   test('nothing typed: nothing said', () => {
     assert.deepEqual(pickerMessage(findHospitals(index, ''), '', MD), { note: '', spoken: '' });
   });
   test('a Maryland search gives the reason, under the box and to a screen reader', () => {
     const m = pickerMessage(findHospitals(index, 'meritus'), 'meritus', MD);
-    assert.equal(m.note, `${MD} So they are not in this list.`);
+    assert.equal(m.note, `${reasons.maryland} So they are not in this list.`);
     assert.equal(m.spoken, m.note);
+  });
+  test('an Indian Health Service hospital: the reason in a search, and on a saved link its name and what is shown instead', () => {
+    const result = findHospitals(index, 'example indian');
+    assert.deepEqual([result.total, result.ihs, result.maryland], [0, true, false]);
+    assert.equal(pickerMessage(result, 'example indian', reasons).note, `${reasons.ihs} So they are not in this list.`);
+    assert.equal(notOffered(index, '500099', reasons), `Example Indian Medical Center (500099) is not offered here. ${reasons.ihs} The page shows national figures.`);
+    assert.match(notOffered(index, '210001', reasons), /^Meritus Medical Center \(210001\) is not offered here\. Maryland hospitals/);
+    for (const ccn of ['380009', '999999']) assert.equal(notOffered(index, ccn, reasons), null);
+  });
+  test('an Indian Health Service hospital is explained when only looser matches (Indiana) fill the list, not for a common word', () => {
+    const crowd = hospitalIndex({ ...list, h: Array.from({ length: 30 }, (_, i) => [`15${String(i).padStart(4, '0')}`, `Indiana Medical Center ${i}`, 'IN', 0]), states: { ...list.states, IN: 'Indiana' } });
+    const result = findHospitals(crowd, 'indian medical center');
+    assert.deepEqual([result.total, result.ihs], [30, true]);
+    assert.ok(pickerMessage(result, 'indian medical center', reasons).note.startsWith(reasons.ihs));
+    for (const query of ['medical center', 'indiana', 'india']) assert.equal(findHospitals(crowd, query).ihs, false, query);
   });
   test('matches: the count is spoken; more than LIMIT says to keep typing', () => {
     assert.deepEqual(pickerMessage(findHospitals(index, 'ohsu'), 'ohsu', MD), { note: '', spoken: '1 hospital. Use the arrow keys to choose.' });

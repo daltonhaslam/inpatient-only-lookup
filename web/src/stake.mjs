@@ -2,7 +2,7 @@
 // Build-time only. Reads the normalized model from stake-data.mjs, never crosswalk.json keys.
 import { SITE, CFR, claimHref } from './site.mjs';
 import { formatDate, num, plural, blank, csv as toCsv } from './engine.mjs';
-import { esc, out, cfr, scroller, captionedScroller } from './views.mjs';
+import { esc, out, fr, cfr, scroller, captionedScroller } from './views.mjs';
 import { layout } from './pages.mjs';
 import { safeProfile } from './stake-data.mjs';
 import { packShare, shareHtml } from './patient-share.mjs';
@@ -291,7 +291,7 @@ ${draft()}
 <section class="block" aria-labelledby="m-nat-h">
 <h2 id="m-nat-h">National, unadjusted</h2>
 <p>Every dollar figure here is a national amount with no hospital-specific adjustment: ${esc(r.adjusters)}. A hospital’s own inpatient payment is usually higher. Its wage index adjusts the labor share of the operating amount, and teaching (IME) and disproportionate-share (DSH) add-ons raise it further. Published hand-worked examples, such as a figure of about $20,000 for a lobectomy, may include those adjustments. The figures here include none of them.${formula}</p>
-<p>Outpatient payments are wage-adjusted too${hospital ? ` (${pct(hospital.opps_labor_share, { trim: true })} of the rate)` : ''}, but get no IME or DSH add-on. ${stake.xlsx ? 'The Excel download has an Inputs tab where you can enter your own wage index, IME and DSH (and cost-of-living adjustment in Alaska and Hawaii); every amount recalculates.' : ''}</p>${hospital ? `
+<p>Outpatient payments are wage-adjusted too${hospital ? ` (${pct(hospital.opps_labor_share, { trim: true })} of the rate)` : ''}, but get no IME or DSH add-on.${hospital ? ` Rural sole community hospitals are paid ${pct(hospital.opps_rural_adjustment, { trim: true })} more, and hospitals in Alaska and Hawaii get a cost-of-living adjustment.` : ''} ${stake.xlsx ? 'The Excel download has an Inputs tab where you can enter your own wage index, IME and DSH (and the cost-of-living adjustment in Alaska and Hawaii, and the rural outpatient add-on); every amount recalculates.' : ''}</p>${hospital ? `
 <p>Pick a hospital on the <a href="${ROOT}">Revenue at stake</a> page to see every card at that hospital’s rates; how is below.</p>` : ''}
 </section>
 ${ctx.methods ? `\n${hospitalMethods(ctx.methods, r)}\n` : ''}
@@ -316,7 +316,7 @@ ${guardrail(stake)}
 <li>The range is the whole MS-DRG family. Where a real case lands depends on its secondary diagnoses (CC/MCC), which this cannot know.</li>
 <li>The expected principal diagnosis is one typical choice, with an alternative only where it changes the family. Real cases vary.</li>
 <li>Outliers, transfers, post-acute transfer reductions, new-technology add-on payments and device credits are not modelled.</li>
-<li>Fee-for-service Medicare only. Medicare Advantage and other payers pay on their own contracts.${hospital ? ' The per-year view counts MA cases only for the operating IME Medicare pays on them (see Medicare Advantage, above).' : ''}</li>
+<li>Fee-for-service Medicare’s rates only. Medicare Advantage plans must follow the inpatient-only list when deciding coverage (${cfr('422.101', '42 CFR 422.101(b)(2)')}; ${fr('88 FR 22192')}), but they and other payers pay hospitals on their own contracts.${hospital ? ' The per-year view counts MA cases only for the operating IME Medicare pays on them (see Medicare Advantage, above).' : ''}</li>
 <li>Labels are this site’s own plain-language names, not CPT descriptors, and may be less specific than the code.</li>
 </ul>
 </section>
@@ -328,7 +328,7 @@ ${guardrail(stake)}
 <li>Pull your Medicare inpatient claims from the last year or two with an ICD-10-PCS procedure code listed on these cards.</li>
 <li>Count which MS-DRG each claim grouped to. That is your own distribution within the family, CC and MCC included.</li>
 <li>Weight the DRG amounts by that distribution, using your own wage index, IME and DSH, plus the cost-of-living adjustment in Alaska and Hawaii (the Excel Inputs tab does this arithmetic).</li>
-<li>Compare with the outpatient APC rate adjusted by your wage index, for the cases that could have been outpatient under the two-midnight rule.</li>
+<li>Compare with the outpatient APC rate adjusted by your wage index (and, where they apply, the cost-of-living adjustment and the rural add-on), for the cases that could have been outpatient under the two-midnight rule.</li>
 </ol>
 <p>If you do, and you can share only totals (no patient information), a correction through <a href="${ROOT}help-review/">Help review</a> improves the estimate for everyone.</p>
 </section>
@@ -355,7 +355,7 @@ ${captionedScroller('m-files-cap', 'CMS sources and the files read from each', '
 <section class="block" aria-labelledby="m-upd-h">
 <h2 id="m-upd-h">Updates and downloads</h2>
 <p>Built ${formatDate(meta.built)}. Rebuilt each October for the new fiscal year’s inpatient weights, rates and grouper version, and each January for the new calendar year’s outpatient rates and the next removals from the list. Coder reviews are added between those updates; a status changes only when they are.</p>
-<p>${stake.xlsx ? '<a href="/data/revenue-at-stake.xlsx" download>Download Excel</a> (live formulas off an Inputs tab) or ' : ''}<a href="/data/revenue-at-stake.csv" download>download the CSV</a>: one row per code and DRG family, plain values${ctx.shares ? ', with the national patient’s share at the end of each row' : ''}. No AMA content: codes and this site’s labels only. Codes keep their leading zeros (MDC 04, MS-DRG 038, a CCN) when the CSV is opened with Excel’s text import; double-clicking it strips them. ${out(SITE.repo, 'The code and the mappings')} are public under the MIT license.</p>${hospital ? `
+<p>${stake.xlsx ? '<a href="/data/revenue-at-stake.xlsx" download>Download Excel</a> (live formulas off an Inputs tab) or ' : ''}<a href="/data/revenue-at-stake.csv" download>download the CSV</a>: one row per code and DRG family, plain values${ctx.shares ? ', with the national patient’s share (Part B deductible already met) at the end of each row' : ''}. No AMA content: codes and this site’s labels only. Codes keep their leading zeros (MDC 04, MS-DRG 038, a CCN) when the CSV is opened with Excel’s text import; double-clicking it strips them. ${out(SITE.repo, 'The code and the mappings')} are public under the MIT license.</p>${hospital ? `
 <p>After you pick a hospital, “Download for” that hospital builds its CSV in your browser: a row per code and MS-DRG at its rates (outpatient, base, IME, DSH, total and the gap), then the per-year rows with the counts shown, yours included where you changed them. Codes and MS-DRG numbers only.</p>` : ''}
 </section>`;
   return layout(ctx, {

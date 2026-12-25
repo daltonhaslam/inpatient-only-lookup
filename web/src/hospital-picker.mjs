@@ -7,7 +7,7 @@
 // built only from a CCN that is six digits and in the shipped list.
 import { esc } from './views.mjs';
 import { field } from './hospital-field.mjs';
-import { hospitalIndex, findHospitals, optionName, pickerMessage, TEACHING, TEACHING_LABEL } from './hospital-pick.mjs';
+import { hospitalIndex, findHospitals, optionName, pickerMessage, notOffered, TEACHING, TEACHING_LABEL } from './hospital-pick.mjs';
 import { createView, hospitalLede } from './hospital-view.mjs';
 import { CCN } from './stake-engine.mjs';
 import { fetchJson } from './fetch.mjs';
@@ -93,7 +93,7 @@ export function attachPicker(mount, assets, { data, meta, onPick, onClear, onInv
   const status = mount.querySelector('[data-hpick-status]');
   const css = styles(assets.css);
   let index = null;
-  let maryland = '';   // why Maryland hospitals are not offered (hospitals.json meta.maryland)
+  let reasons = {};   // why Maryland and Indian Health Service hospitals are not offered (hospitals.json meta)
   let listPromise = null;
   let matches = [];
   let active = -1;
@@ -105,7 +105,7 @@ export function attachPicker(mount, assets, { data, meta, onPick, onClear, onInv
   const note = (text) => { const el = $('#hp-note'); if (el) el.textContent = text; };
   const loadList = () => {
     listPromise ||= Promise.all([fetchJson(assets.list), css])
-      .then(([list]) => { index = hospitalIndex(list); maryland = list.meta.maryland; return list; })
+      .then(([list]) => { index = hospitalIndex(list); reasons = list.meta; return list; })
       .catch((error) => { listPromise = null; throw error; });
     return listPromise;
   };
@@ -138,7 +138,7 @@ export function attachPicker(mount, assets, { data, meta, onPick, onClear, onInv
     input.setAttribute('aria-expanded', String(matches.length > 0));
     input.removeAttribute('aria-activedescendant');
     active = -1;
-    const message = pickerMessage(result, input.value, maryland);
+    const message = pickerMessage(result, input.value, reasons);
     note(message.note);
     if (message.spoken) say(message.spoken);
   }
@@ -153,7 +153,12 @@ export function attachPicker(mount, assets, { data, meta, onPick, onClear, onInv
     let record;
     try {
       list = await loadList();
-      if (!CCN.test(ccn) || !index.byCcn.has(ccn)) { if (initial) onInvalid({}); return; }
+      if (!CCN.test(ccn) || !index.byCcn.has(ccn)) {
+        // A saved link to a hospital that is not offered (Maryland, Indian Health Service) says why.
+        const why = notOffered(index, ccn, reasons);
+        if (initial && mine === token) { onInvalid({}); if (why) { note(why); say(why); } }
+        return;
+      }
       note(`Loading ${optionName(index.byCcn.get(ccn))}…`);   // also on an ?h= landing, in the reserved space
       record = await fetchJson(`${assets.dir}/${ccn}.json`);
     } catch {

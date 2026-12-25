@@ -33,6 +33,9 @@ const CAPITAL_ONLY = Object.keys(hospitals.hospitals).find((ccn) => hospitals.ho
 const NO_MA_RATIO = Object.keys(hospitals.hospitals).find((ccn) => hospitals.hospitals[ccn].tchop > 0 && hospitals.hospitals[ccn].ime_caseta44 === null);
 // Alaska or Hawaii: the operating COLA multiplies the nonlabor-related portion (91 FR 50387).
 const COLA = Object.keys(hospitals.hospitals).find((ccn) => hospitals.hospitals[ccn].cola > 1);
+// The 7.1% rural outpatient add-on: at a mainland hospital, and with a COLA in Alaska.
+const RURAL = Object.keys(hospitals.hospitals).find((ccn) => hospitals.hospitals[ccn].opps_rural > 0 && hospitals.hospitals[ccn].cola === 1);
+const BOTH = '020024';
 const LOW_WAGE = Object.keys(hospitals.hospitals).find((ccn) => hospitals.hospitals[ccn].wi < 1 && hospitals.hospitals[ccn].tchop > 0 && hospitals.hospitals[ccn].dshopp > 0);
 
 /** Every number reachable from value is finite (no NaN or Infinity hiding in a nested field). */
@@ -69,7 +72,7 @@ describe('correctness anchors (OHSU 380009, from the derived tables)', () => {
   test('the gap is from unrounded amounts: outpatient less each end of the family', () => {
     assert.equal(item.ip.low, 22116.60);
     assert.equal(item.ip.high, 51459.44);
-    assert.deepEqual(item.diff, { low: round2(outpatientRate(3584.95, 1.1907, 0.6) - drgPayment(4.4892, hospitals.hospitals[OHSU], RATES).total), high: -18121.46 });
+    assert.deepEqual(item.diff, { low: round2(outpatientRate(3584.95, hospitals.hospitals[OHSU], 0.6) - drgPayment(4.4892, hospitals.hospitals[OHSU], RATES).total), high: -18121.46 });
     assert.equal(item.diff.low, -47464.30);
   });
   test('per year: 10 traditional cases of DRG 165 is $60,670.69 (not 10 × $6,067.07)', () => {
@@ -77,6 +80,13 @@ describe('correctness anchors (OHSU 380009, from the derived tables)', () => {
     const r = table.rows.find((x) => x.drg === '165');
     assert.equal(r.trad.perYear, 60670.69);
     assert.equal(r.trad.perCase, 6067.07);
+  });
+  test('the outpatient rate by CMS’s steps, by hand: wage index on 60%, COLA on 40%, then × 1.071', () => {
+    const h = hospitals.hospitals[BOTH];
+    assert.deepEqual([h.cola, h.opps_rural], [1.44, 0.071]);
+    assert.equal(hospitalItem(byCode['32480'], at(BOTH)).op.rate, round2((3584.95 * 0.6 * h.wi + 3584.95 * 0.4 * 1.44) * 1.071));
+    const rural = hospitals.hospitals[RURAL];
+    assert.equal(hospitalItem(byCode['32480'], at(RURAL)).op.rate, round2((3584.95 * 0.6 * rural.wi + 3584.95 * 0.4) * 1.071));
   });
   test('the input item is not changed', () => {
     assert.equal(byCode['32480'].ip.families[0].low, 14254.31);
@@ -87,7 +97,7 @@ describe('correctness anchors (OHSU 380009, from the derived tables)', () => {
 describe('JS agrees with the Python reference (price.py), exactly, for every DRG and APC rate the crosswalk uses', () => {
   const weights = Object.entries(WEIGHTS).sort();
   const rates = [...new Set(compared.map((item) => item.op.rate))].sort((a, b) => a - b);
-  const ccns = [OHSU, LOW_WAGE, NO_ADDONS, CAPITAL_ONLY, COLA];
+  const ccns = [OHSU, LOW_WAGE, NO_ADDONS, CAPITAL_ONLY, COLA, RURAL, BOTH];
   const years = weights.map(([, w], i) => [i % 97 + 1, w]);
   let reference = null;
   try {
@@ -117,7 +127,7 @@ describe('JS agrees with the Python reference (price.py), exactly, for every DRG
         }
       });
       rates.forEach((rate, i) => {
-        assert.equal(outpatientRate(rate, hospital.wi, LABOR), ref.outpatient[i], `${ccn} APC rate ${rate}`);
+        assert.equal(outpatientRate(rate, hospital, LABOR), ref.outpatient[i], `${ccn} APC rate ${rate}`);
         assert.equal(round2(ref.outpatient[i]), ref.outpatient_cents[i]);
       });
       const ctx = at(ccn);
@@ -184,7 +194,7 @@ describe('national mode: no drift, by even a cent, on any item (Review Focus 5)'
     }
   });
   test('NATIONAL has exactly price.py\'s payment factors, and the shipped meta names a column for each', () => {
-    const factors = JSON.parse(execFileSync('python3', ['-I', '-c', 'import json, sys; sys.path.insert(0, sys.argv[1]); from crosswalk.price import PAYMENT_FACTORS; print(json.dumps(PAYMENT_FACTORS))',
+    const factors = JSON.parse(execFileSync('python3', ['-I', '-c', 'import json, sys; sys.path.insert(0, sys.argv[1]); from crosswalk.price import FACTORS; print(json.dumps(FACTORS))',
       join(here, '../../pipeline')], { encoding: 'utf8' }));
     assert.deepEqual(Object.keys(NATIONAL).sort(), [...factors].sort());
     for (const key of factors) assert.ok(hospitals.meta.columns[key], `hospitals.json meta.columns.${key}`);

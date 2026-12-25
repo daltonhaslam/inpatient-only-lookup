@@ -831,7 +831,7 @@ if (!hasStake) {
 
   await check('hospital: ?h= junk, Maryland or unknown falls back to national with a clean URL and no error', async (page) => {
     const seen = lazyRequests(page);
-    for (const [query, left] of [['?h=abc', ''], ['?h=..%2Fhospitals', ''], ['?h=210001', ''], ['?h=999999&tier=3', '?tier=3'], ['?h=38000&q=32480', '?q=32480']]) {
+    for (const [query, left] of [['?h=abc', ''], ['?h=..%2Fhospitals', ''], ['?h=210001', ''], ['?h=020026', ''], ['?h=999999&tier=3', '?tier=3'], ['?h=38000&q=32480', '?q=32480']]) {
       await openStake(page, query);
       await page.waitForFunction((rest) => location.search === rest, left, { timeout: 5000 }).catch(async () => { throw new Error(`${query}: URL is ${await page.evaluate(() => location.search)}, expected ${JSON.stringify(left)}`); });
       eq(await page.locator('.hsum, .hpick__on').count(), 0, `${query}: no hospital view`);
@@ -840,6 +840,20 @@ if (!hasStake) {
     }
     const perHospital = seen.filter((path) => path.startsWith('/data/h.'));
     eq(perHospital.length, 0, `no hospital file fetched for a bad h: ${perHospital.join(', ')}`);
+  });
+
+  await check('hospital: a saved ?h= link to an Indian Health Service or Maryland hospital says why it is not offered', async (page) => {
+    for (const [ccn, name, why] of [['320061', 'Gallup Indian Medical Center', 'all-inclusive rate per visit'], ['210001', 'Meritus Medical Center', 'all-payer model']]) {
+      await openStake(page, `?h=${ccn}`);
+      const told = await waitText(page.locator('#hp-note'), (t) => t.includes(why), `${ccn} note`);
+      has(told, `${name} (${ccn}) is not offered here.`, 'names the hospital');
+      has(told, 'The page shows national figures.', 'what is shown');
+      await waitText(page.locator('[data-hpick-status]'), (t) => t.includes('is not offered here'), 'said to a screen reader');
+      eq(await page.evaluate(() => location.search), '', 'clean URL');
+    }
+    await page.locator('#hp-q').fill('gallup indian');
+    await waitText(page.locator('#hp-note'), (t) => t.includes('So they are not in this list.'), 'search note');
+    eq(await page.locator('#hp-list [role="option"]').count(), 0, 'no options');
   });
 
   await check('hospital: Back to national restores the national page, URL and focus', async (page) => {
@@ -1079,7 +1093,7 @@ if (!hasStake) {
   await check('code page: the patient-share line and the link to see the card at your hospital', async (page) => {
     await open(page, '/code/32480/');
     const share = (await page.locator('.stake-block__share').textContent()).replace(/\s+/g, ' ');
-    eq(share, 'Patient’s share, national: about $317 at a surgery center, $717 in the hospital outpatient department, plus the $292 Part B deductible in either. Most Medigap plans pay the coinsurance; Medicare Advantage plans set their own.', 'share line');
+    eq(share, 'Patient’s share, national: about $317 at a surgery center, $717 in the hospital outpatient department, once the $292 Part B deductible is met. A patient who has not met it pays more in either. Most Medigap plans pay the coinsurance; Medicare Advantage plans set their own.', 'share line');
     const link = page.locator('.stake-block__more a', { hasText: 'See this at your hospital' });
     eq(await link.getAttribute('href'), '/revenue-at-stake/?q=32480', 'link');
     await link.click();
@@ -1099,7 +1113,7 @@ if (!hasStake) {
     eq(asked.length, 0, 'no shares file before an answer needs it');
     await setDate(page, '2027-03-01');
     const line = await waitText(page.locator('[data-results] .facts__share dd'), (t) => t.startsWith('About'), 'share line');
-    eq(line, 'About $317 at a surgery center, $717 in the hospital outpatient department, plus the $292 Part B deductible in either. Most Medigap plans pay the coinsurance; Medicare Advantage plans set their own.', 'lookup line');
+    eq(line, 'About $317 at a surgery center, $717 in the hospital outpatient department, once the $292 Part B deductible is met. A patient who has not met it pays more in either. Most Medigap plans pay the coinsurance; Medicare Advantage plans set their own.', 'lookup line');
     eq(asked.length, 1, 'one fetch');
     await page.fill('[data-q]', '27447');
     await waitText(page.locator('[data-results] .verdict__code'), (t) => t === '27447', 'another code');

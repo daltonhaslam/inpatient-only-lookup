@@ -1,7 +1,8 @@
 // The hospital picker's search: pure, over the hospital list the build ships (data/hospitals.*.json):
-// {states: {code: name}, h: [[ccn, name or null, state, teaching 0|1|2]], md: [[ccn, name]]}.
-// Teaching: 0 none, 1 capital IME only, 2 teaching (operating IME). Maryland hospitals are listed only
-// so a search for one can say why it is not offered.
+// {meta: {maryland, ihs}, states: {code: name}, h: [[ccn, name or null, state, teaching 0|1|2]],
+//  md: [[ccn, name]], ihs: [[ccn, name, state]]}.
+// Teaching: 0 none, 1 capital IME only, 2 teaching (operating IME). Maryland and Indian Health Service
+// hospitals are listed only so a search or a saved link for one can say why it is not offered.
 
 import { num, plural } from './engine.mjs';
 
@@ -23,15 +24,16 @@ function entry([ccn, name, state, teaching], states) {
 }
 
 /**
- * The list, ready to search: {all, byCcn, maryland: Map(ccn -> entry), states: Map(a state's code or
+ * The list, ready to search: {all, byCcn, maryland and ihs: Map(ccn -> entry), states: Map(a state's code or
  * full name in lower case -> its code)}.
  */
 export function hospitalIndex(list) {
   const states = list.states || {};
   const all = list.h.map((row) => entry(row, states));
   const maryland = list.md.map(([ccn, name]) => entry([ccn, name, 'MD', 0], states));
+  const ihs = (list.ihs || []).map(([ccn, name, state]) => entry([ccn, name, state, 0], states));
   const byState = new Map(Object.entries(states).flatMap(([code, name]) => [[code.toLowerCase(), code], [words(name).join(' '), code]]));
-  return { all, byCcn: new Map(all.map((h) => [h.ccn, h])), maryland: new Map(maryland.map((h) => [h.ccn, h])), states: byState };
+  return { all, byCcn: new Map(all.map((h) => [h.ccn, h])), maryland: new Map(maryland.map((h) => [h.ccn, h])), ihs: new Map(ihs.map((h) => [h.ccn, h])), states: byState };
 }
 
 /** 0: a whole word of the name, the CCN, or the state; null when the token matches none of them. */
@@ -54,6 +56,9 @@ function rank(h, tokens) {
   return worst + 1;
 }
 
+/** Every word of the query is a whole word of the name ("indian", but not "indian" in "Indiana"). */
+const wholeWords = (h, tokens) => tokens.every((token) => h.words.includes(token));
+
 const byName = (a, b) => (a.name || `~${a.ccn}`).localeCompare(b.name || `~${b.ccn}`) || a.ccn.localeCompare(b.ccn);
 
 /**
@@ -61,11 +66,13 @@ const byName = (a, b) => (a.name || `~${a.ccn}`).localeCompare(b.name || `~${b.c
  * state code or state name, in any mix; every word of the query must match. A query that is exactly a
  * state ("ME", "in", "oregon") lists that state's hospitals first, ahead of names that merely start
  * with it ("Medical", "Institute"). {matches (at most LIMIT), total, maryland: true when a Maryland
- * hospital would have matched}.
+ * hospital would have matched, ihs: true when an Indian Health Service one would have and the options are
+ * few enough to show in full, so that it is seen to be missing ("medical" matches hundreds). Matches on
+ * whole words count too: "indian hospital" also finds every Indiana hospital, but few named Indian}.
  */
 export function findHospitals(index, query) {
   const tokens = words(query);
-  if (!tokens.length) return { matches: [], total: 0, maryland: false };
+  if (!tokens.length) return { matches: [], total: 0, maryland: false, ihs: false };
   const state = index.states ? index.states.get(tokens.join(' ')) : undefined;
   const hits = [];
   for (const h of index.all) {
@@ -75,7 +82,11 @@ export function findHospitals(index, query) {
   hits.sort((a, b) => a[0] - b[0] || byName(a[1], b[1]));
   let maryland = state === 'MD';
   if (!state) for (const h of index.maryland.values()) if (rank(h, tokens) !== null) { maryland = true; break; }
-  return { matches: hits.slice(0, LIMIT).map(([, h]) => h), total: hits.length, maryland };
+  const left = [...index.ihs.values()];
+  const ihs = hits.length <= LIMIT
+    ? left.some((h) => h.state === state || rank(h, tokens) !== null)
+    : left.some((h) => wholeWords(h, tokens)) && hits.filter(([, h]) => wholeWords(h, tokens)).length <= LIMIT;
+  return { matches: hits.slice(0, LIMIT).map(([, h]) => h), total: hits.length, maryland, ihs };
 }
 
 /** The name in sentences: CMS's name, or its CCN when the file has none. */
@@ -85,11 +96,12 @@ export const optionName = (h) => h.name || `CCN ${h.ccn} (no name in CMS’s fil
 
 /**
  * What the picker says under the box (note) and to a screen reader (spoken) for a search result.
- * maryland: hospitals.json meta.maryland, said whenever a Maryland hospital would have matched.
+ * reasons: {maryland, ihs}, hospitals.json meta's reasons, each said when findHospitals() found one missing.
  */
-export function pickerMessage(result, query, maryland) {
+export function pickerMessage(result, query, reasons) {
   if (!query.trim()) return { note: '', spoken: '' };
-  const md = result.maryland ? `${maryland} So they are not in this list.` : '';
+  const why = [result.maryland && reasons.maryland, result.ihs && reasons.ihs].filter(Boolean);
+  const md = why.length ? `${why.join(' ')} So they are not in this list.` : '';
   const { matches, total } = result;
   if (!matches.length) {
     const none = md || 'No IPPS hospital matches. Try part of its name, its state, or its six-digit CCN.';
@@ -98,4 +110,16 @@ export function pickerMessage(result, query, maryland) {
   const more = total > matches.length ? `${num(total)} hospitals match; keep typing to narrow the list.` : '';
   const count = total > matches.length ? `${matches.length} of ${num(total)} hospitals` : plural(total, 'hospital');
   return { note: [md, more].filter(Boolean).join(' '), spoken: [`${count}. Use the arrow keys to choose.`, md].filter(Boolean).join(' ') };
+}
+
+/**
+ * What a saved or shared link (?h=<CCN>) to a hospital the picker does not offer says, or null for a CCN
+ * that is in none of the lists: which hospital, why it is not offered, and what the page shows instead.
+ */
+export function notOffered(index, ccn, reasons) {
+  for (const why of ['maryland', 'ihs']) {
+    const h = index[why].get(ccn);
+    if (h) return `${h.name ? `${h.name} (${ccn})` : `CCN ${ccn}`} is not offered here. ${reasons[why]} The page shows national figures.`;
+  }
+  return null;
 }

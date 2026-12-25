@@ -332,10 +332,13 @@ async function hospitalAssets(model, rates) {
     dir: `/${dir}`,
     view: hashed('assets', 'hospital', 'js', await bundleEntry('hospital-picker.mjs', 'esm')),
     css: hashed('assets', 'hospital', 'css', readFileSync(join(here, 'src/hospital.css'), 'utf8')),
-    // The CCN prefix of the hospitals the picker never offers (Maryland), for stake-client.mjs's landing check.
+    // The hospitals the picker never offers (Maryland by CCN prefix, the Indian Health Service by CCN), for
+    // stake-client.mjs's landing check.
     maryland: hospitals.meta.maryland_prefix,
+    ihs: Object.keys(hospitals.ihs || {}).sort(),
   };
   if (!/^\d{2}$/.test(assets.maryland || '')) throw new Error('hospitals.json meta.maryland_prefix is missing: rebuild the derived tables');
+  if (!assets.ihs.length) throw new Error('hospitals.json has no ihs hospitals: rebuild the derived tables');
   return { assets, hospitals, volume };
 }
 

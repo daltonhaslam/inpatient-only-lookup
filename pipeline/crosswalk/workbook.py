@@ -5,7 +5,7 @@
 
 Tabs: Read me, Crosswalk (one row per code and DRG family, amounts as live formulas), Per year
 (IME and DSH a year by DRG, from counts you enter), PCS detail, Inputs (yellow cells, named
-ranges), Hospitals (every hospital the site offers, with its FY 2027 impact-file factors), DRG
+ranges), Hospitals (every hospital the site offers, with its CMS impact-file factors), DRG
 weights (each DRG's payment and IME + DSH at the Inputs hospital), APC rates, Review log. Every
 dollar amount on the Crosswalk and Per year tabs is a formula over the Inputs, Hospitals, DRG
 weights and APC rates tabs. A hospital CCN typed on the Inputs tab drives every factor; a value of
@@ -66,14 +66,20 @@ ADDON_CASES = ("Which cases carry add-ons: IME is paid on traditional Medicare a
 CEILING = ("A ceiling, not a forecast: it counts every {year} case in those MS-DRGs, not only the removed procedure, "
            "and not only the cases that could have been outpatient.")
 # The CCN status line beside the Hospital CCN cell.
-NATIONAL_STATUS = "National: no hospital. Type a CCN to apply its wage index, COLA, IME and DSH."
+NATIONAL_STATUS = "National: no hospital. Type a CCN to apply its wage index, COLA, IME, DSH and rural add-on."
 NATIONAL_FALLBACK = "Using national values."
+NO_NAME = "(no name in CMS's file)"
 NOT_FOUND = "CCN not found on the Hospitals tab. " + NATIONAL_FALLBACK
 
 
 def maryland_status(meta):
     """The status line for a Maryland CCN: hospitals.json meta.maryland, then the fallback."""
     return "%s %s" % (meta["maryland"], NATIONAL_FALLBACK)
+
+
+def ihs_status(meta):
+    """The status line for an Indian Health Service CCN: hospitals.json meta.ihs, then the fallback."""
+    return "%s %s" % (meta["ihs"], NATIONAL_FALLBACK)
 
 
 ASC_SHARE, OPPS_SHARE = "Patient share at ASC (national)", "Patient share at hospital outpatient (national)"
@@ -108,11 +114,12 @@ HOSPITAL_COLUMNS = [
     ("ccn", "CCN", "HospCCN", "@", None), ("name", "Name", "HospName", None, None),
     ("state", "State", "HospState", None, None),
     ("wi", "Wage index ({wi})", "HospWI", FACTOR, None), ("gaf", "Capital GAF ({gaf})", "HospGAF", FACTOR, None),
-    ("cola", "Operating COLA ({cola})", "HospCOLA", FACTOR, None),
+    ("cola", "COLA ({cola})", "HospCOLA", FACTOR, None),
     ("tchop", "Operating IME ({tchop})", "HospTCHOP", PERCENT, None),
     ("tchcp", "Capital IME ({tchcp})", "HospTCHCP", PERCENT, None),
     ("dshopp", "Operating DSH ({dshopp})", "HospDSHOPP", PERCENT, None),
     ("dshcpp", "Capital DSH ({dshcpp})", "HospDSHCPP", PERCENT, None),
+    ("opps_rural", "Outpatient rural add-on ({opps_rural})", "HospOppsRural", PERCENT, None),
     ("caseta44", "{caseta44}", None, "#,##0.00", None), ("ime_caseta44", "{ime_caseta44}", None, "#,##0.00", None),
     (None, "MA ratio ({ime_caseta44} / {caseta44})", "HospMARatio", "0.0000",
      '=IF(ISNUMBER({ime_caseta44}{r}),{ime_caseta44}{r}/{caseta44}{r},"")')]
@@ -131,9 +138,10 @@ INPUTS = [
     ("CapGAF", "Capital geographic adjustment factor", "factor", ("HospGAF", 1), FACTOR,
      "Applied to the capital rate (impact file, {c[gaf]}; it already includes the capital COLA for Alaska and "
      "Hawaii). National: 1."),
-    ("COLA", "Operating cost-of-living adjustment", "factor", ("HospCOLA", 1), FACTOR,
-     "Alaska and Hawaii only: multiplies the nonlabor-related portion of the operating amount (FY 2027 IPPS final "
-     "rule, 91 FR 50387; impact file, {c[cola]}). 1 elsewhere. National: 1."),
+    ("COLA", "Cost-of-living adjustment", "factor", ("HospCOLA", 1), FACTOR,
+     "Alaska and Hawaii only: multiplies the nonlabor-related portion of the inpatient operating amount (FY 2027 IPPS "
+     "final rule, 91 FR 50387; impact file, {c[cola]}) and, new for CY 2027, of the outpatient rate (91 FR 70637-70638). "
+     "1 elsewhere. National: 1."),
     ("IME", "Operating IME", "factor", ("HospTCHOP", 0), PERCENT,
      "Operating indirect medical education adjustment, a share of the operating base (impact file, {c[tchop]}). "
      "National: 0. A teaching hospital is one with operating IME above 0."),
@@ -154,7 +162,12 @@ INPUTS = [
      "The Table 1A amount when the wage index used is above 1, else the Table 1B amount."),
     ("OppsWageIndex", "Outpatient wage index", "rule", "WageIndex", FACTOR,
      "Wage index for the outpatient rate: the wage index used above unless you enter your own. Outpatient rate = APC "
-     "rate x (outpatient labor share x wage index + 1 - outpatient labor share). Outpatient pays no IME or DSH."),
+     "rate x (outpatient labor share x wage index + (1 - outpatient labor share) x COLA) x (1 + outpatient rural add-on), "
+     "in the order of CMS's payment steps (91 FR 70337-70338). Outpatient pays no IME or DSH."),
+    ("OppsRural", "Outpatient rural add-on", "factor", ("HospOppsRural", 0), PERCENT,
+     "{h[opps_rural_adjustment]:.1%} of the outpatient payment at rural sole community and essential access community "
+     "hospitals ({h[opps_rural_adjustment_cite]}; 42 CFR 419.43(g)), as flagged in CMS's CY 2027 OPPS impact file "
+     "({c[opps_rural]}). 0 elsewhere. National: 0."),
     ("OpStdHigh", "Operating standardized amount, wage index above 1", "rate", ("rates", "operating"), CURRENCY,
      "National operating standardized amount, full update, FY 2027 IPPS Table 1A (correction notice)."),
     ("OpStdLow", "Operating standardized amount, wage index 1 or below", "rate", ("rates", "operating_wi_le1"), CURRENCY,
@@ -235,8 +248,8 @@ def _per_drg(name, drg_cell):
 
 
 def _outpatient_amount(apc_cell):
-    return ("IFERROR(ROUND(INDEX(ApcRate,MATCH(%s,ApcNum,0))*(OppsLaborShare*OppsWageIndex+1-OppsLaborShare),2),\"\")"
-            % apc_cell)
+    return ("IFERROR(ROUND(INDEX(ApcRate,MATCH(%s,ApcNum,0))*(OppsLaborShare*OppsWageIndex+(1-OppsLaborShare)*COLA)"
+            "*(1+OppsRural),2),\"\")" % apc_cell)
 
 
 def _drg_text(drgs):
@@ -412,10 +425,11 @@ def _hospitals_sheet(wb, hospitals):
     header = [label.format(**meta["columns"]) for _, label, *_ in HOSPITAL_COLUMNS]
     rows = [[dict(offered[ccn], ccn=ccn).get(key) if key else None for key, *_ in HOSPITAL_COLUMNS] for ccn in sorted(offered)]
     note = ("%d hospitals: every hospital the site's picker offers, factors as CMS wrote them (fractions: 0.31139 = "
-            "31.139%%). Not listed: Maryland. %s" % (len(rows), meta["maryland"]))
+            "31.139%%). The outpatient rural add-on is %.1f%% where CMS's CY 2027 OPPS impact file flags the hospital. Not listed: Maryland and Indian Health Service hospitals. %s %s" % (
+                len(rows), meta["opps_rural_adjustment"] * 100, meta["maryland"], meta["ihs"]))
     columns = list(enumerate(HOSPITAL_COLUMNS, 1))
-    return _lookup_sheet(wb, "Hospitals", "FY 2027 IPPS hospitals and their payment factors", header, rows, meta["source"],
-                         [9, 44, 6, 12, 12, 12, 11, 11, 11, 11, 11, 11, 11],
+    return _lookup_sheet(wb, "Hospitals", "IPPS hospitals and their FY 2027 inpatient and CY 2027 outpatient payment factors", header, rows, meta["source"],
+                         [9, 44, 6, 12, 12, 12, 11, 11, 11, 11, 16, 11, 11, 11],
                          {n: c[2] for n, c in columns if c[2]}, {n: c[3] for n, c in columns if c[3]}, note,
                          {n: c[4].replace("{r}", "{{r}}").format(**HOSPITAL_LETTER) for n, c in columns if c[4]})
 
@@ -438,7 +452,7 @@ def _inputs_sheet(wb, doc, hospitals):
     tables = {"rates": doc["meta"]["rates"], "hospitals": meta}
     ws["A1"], ws["A1"].font = "Inputs: change the yellow cells", Font(bold=True, size=13)
     ws["A2"] = ("Blank is national and unadjusted, which is how the site headlines every figure. Type a hospital's CCN to "
-                "use its FY 2027 wage index, GAF, COLA, IME and DSH from the Hospitals tab; a value in 'Your value' overrides "
+                "use its wage index, GAF, COLA, IME, DSH and outpatient rural add-on from the Hospitals tab; a value in 'Your value' overrides "
                 "that one factor. The Crosswalk and Per year tabs recalculate. " + BADGE + ".")
     ws["A4"] = "Hospital CCN (blank = national)"
     ws["B4"].fill, ws["B4"].number_format = INPUT_FILL, "@"
@@ -447,10 +461,12 @@ def _inputs_sheet(wb, doc, hospitals):
     ws["A6"], ws["B6"] = "Row on the Hospitals tab", '=IF(HospitalKey="","",IFERROR(MATCH(HospitalKey,HospCCN,0),"not found"))'
     found = "INDEX(%s,HospitalRow)"
     prefix = meta["maryland_prefix"]
-    ws["C4"] = ('=IF(HospitalKey="",{national},IF(ISNUMBER(HospitalRow),"Hospital: "&IF({name}="","(no name in CMS\'s file)",'
-                '{name})&", "&{state}&", CCN "&{ccn},IF(LEFT(HospitalKey,{n})={prefix},{maryland},{not_found})))').format(
+    ws["C4"] = ('=IF(HospitalKey="",{national},IF(ISNUMBER(HospitalRow),"Hospital: "&IF({name}="",{no_name},'
+                '{name})&", "&{state}&", CCN "&{ccn},IF(LEFT(HospitalKey,{n})={prefix},{maryland},'
+                'IF(ISNUMBER(MATCH(HospitalKey,HospIHS,0)),{ihs},{not_found}))))').format(
         national=_text(NATIONAL_STATUS), name=found % "HospName", state=found % "HospState", ccn=found % "HospCCN",
-        n=len(prefix), prefix=_text(prefix), maryland=_text(maryland_status(meta)), not_found=_text(NOT_FOUND))
+        n=len(prefix), prefix=_text(prefix), maryland=_text(maryland_status(meta)),
+        ihs=_text(ihs_status(meta)), not_found=_text(NOT_FOUND), no_name=_text(NO_NAME))
     ws["C4"].font = Font(bold=True)
     for name, ref in (("HospitalCCN", "$B$4"), ("HospitalKey", "$B$5"), ("HospitalRow", "$B$6"), ("HospitalStatus", "$C$4")):
         _name(wb, name, "Inputs", ref)
@@ -484,6 +500,14 @@ def _inputs_sheet(wb, doc, hospitals):
         cell.font, cell.number_format = Font(bold=True), CURRENCY
         ws.cell(row=r, column=6, value=formula)
         _name(wb, name, "Inputs", "$E$%d" % r)
+    # The Indian Health Service hospitals, so the status line can say why one of their CCNs is not found.
+    r += 2
+    ws.cell(row=r, column=1, value="Indian Health Service hospitals, not on the Hospitals tab (name, then CCN)").font = Font(bold=True)
+    first = r + 1
+    for r, (ccn, row) in enumerate(sorted(hospitals["ihs"].items()), first):
+        _put(ws, r, 1, "%s, %s" % (row["name"] or NO_NAME, row["state"]))
+        ws.cell(row=r, column=3, value=ccn).number_format = "@"
+    _name(wb, "HospIHS", "Inputs", "$C$%d:$C$%d" % (first, r))
     ws.freeze_panes = "A%d" % (INPUT_HEADER_ROW + 1)
     return ws
 
@@ -506,7 +530,7 @@ def _readme_sheet(wb, doc, hospitals, shares, year):
     counts, rates = meta["counts"], meta["rates"]
     impact, deductibles = hospitals["meta"]["source"], shares["meta"]["deductibles"]
     sources = dict.fromkeys("%s. %s" % (s["label"], s["landing"])
-                            for s in list(meta["sources"].values()) + [impact] + shares["meta"]["sources"])
+                            for s in list(meta["sources"].values()) + [impact, hospitals["meta"]["opps_source"]] + shares["meta"]["sources"])
     lines = [
         ("Revenue at stake: Medicare inpatient-only removals", "title"),
         (BADGE, None),
@@ -529,31 +553,32 @@ def _readme_sheet(wb, doc, hospitals, shares, year):
          "Operating base = standardized amount x (labor share x wage index + (1 - labor share) x COLA, the Alaska/Hawaii "
          "cost-of-living factor, 1 elsewhere); capital base = capital "
          "federal rate x GAF. IME = operating base x operating IME + capital base x capital IME; DSH the same with the DSH "
-         "factors. Outpatient = APC rate x (outpatient labor share x wage index + 1 - outpatient labor share). Inpatient low "
+         "factors. Outpatient = APC rate x (outpatient labor share x wage index + (1 - outpatient labor share) x COLA) x (1 + "
+         "outpatient rural add-on, %.1f%% at rural sole community and essential access community hospitals). Inpatient low "
          "and high are the lowest and highest DRG in the family. Outpatient minus highest DRG and outpatient minus lowest "
          "DRG are the outpatient rate less each end of that range; negative means the "
-         "hospital is paid less outpatient.", None),
+         "hospital is paid less outpatient." % (hospitals["meta"]["opps_rural_adjustment"] * 100), None),
         ("", None),
         ("Years", "h"),
         ("Outpatient: CY 2027 OPPS (from Jan 1, 2027).", None),
         ("Inpatient: FY 2027 IPPS (Oct 1, 2026 – Sep 30, 2027).", None),
         ("", None),
         ("National, unadjusted", "h"),
-        ("With the Hospital CCN blank, every amount is national and unadjusted: wage index 1, GAF 1, no IME, DSH, outlier "
+        ("With the Hospital CCN blank, every amount is national and unadjusted: wage index, GAF and COLA 1, no IME, DSH, rural add-on, outlier "
          "or other hospital-specific adjustment, and IME + DSH is $0. Defaults: operating amount $%s, capital rate $%s." % (
              format(rates["operating"], ",.2f"), format(rates["capital"], ",.2f")), None),
         ("", None),
         ("How to use the Inputs tab (Hospital CCN)", "h"),
         ("Type a hospital's six-digit CCN in the yellow Hospital CCN cell. Its FY 2027 wage index, capital GAF, operating "
-         "and capital IME and DSH come from the Hospitals tab (%s) and the outpatient rate, inpatient low and high, "
+         "and capital IME and DSH come from the Hospitals tab (%s), with the outpatient rural add-on (%s), and the outpatient rate, inpatient low and high, "
          "IME + DSH, the gaps and the Per year tab recalculate. A value in a yellow 'Your value' cell overrides that one "
-         "factor; the 'Used' column shows what the formulas use. A CCN not on the Hospitals tab, or a Maryland hospital's "
-         "CCN, leaves national values and says so beside the cell. %s "
+         "factor; the 'Used' column shows what the formulas use. A CCN not on the Hospitals tab, a Maryland or an Indian Health "
+         "Service hospital's included, leaves national values and says so beside the cell. %s %s "
          "The labor share and standardized amount follow the wage index used (Table 1A above 1, Table 1B at 1 or below). "
          "Amounts are computed unrounded and rounded for display, so parts may differ from a total by a cent. "
          "Do not type over the formulas on the Crosswalk tab. The DRG weights and APC rates tabs hold the CMS figures "
          "the formulas look up, and the DRG weights tab each DRG's payment and IME + DSH at the hospital."
-         % (impact["label"], hospitals["meta"]["maryland"]), None),
+         % (impact["label"], hospitals["meta"]["opps_source"]["label"], hospitals["meta"]["maryland"], hospitals["meta"]["ihs"]), None),
         ("", None),
         ("Per year", "h"),
         ("The Per year tab has one row per DRG on the Crosswalk tab: the payment and add-ons per case at the hospital, "
@@ -566,7 +591,8 @@ def _readme_sheet(wb, doc, hospitals, shares, year):
         ("The patient-share columns are national and do not follow the CCN. At an ambulatory surgery center: 20%% of the "
          "CY 2027 national ASC rate (Addendum AA). In the hospital outpatient department: Addendum B's national unadjusted "
          "copayment (where CMS prints none, its minimum, 20%% of the national rate), capped at the %d Part A inpatient "
-         "deductible, $%s. The Part B deductible ($%s in %d) applies in either setting and is not included. 'ASC costs "
+         "deductible, $%s. Both assume the Part B deductible ($%s in %d) is already met; if it is not, it comes off the "
+         "payment rate first and the coinsurance applies to the rest (42 CFR 419.41(c)), so the patient pays more in either. 'ASC costs "
          "patient more' compares the unrounded shares. Deductibles: %s, %s." % (
              deductibles["year"], format(deductibles["part_a_inpatient"], ",d"), format(deductibles["part_b"], ",d"),
              deductibles["year"], deductibles["source"], deductibles["url"]), None),

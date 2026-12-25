@@ -71,7 +71,19 @@ class AtAHospital(unittest.TestCase):
         self.assertEqual(round(paid["addons"], 2), 14116.45)
 
     def test_ohsu_outpatient_apc_5183(self):
-        self.assertEqual(round(hospital_outpatient(3584.95, OHSU_FACTORS["wi"], 0.6), 2), 3995.14)
+        self.assertEqual(round(hospital_outpatient(3584.95, OHSU_FACTORS, 0.6), 2), 3995.14)
+
+    def test_the_outpatient_cola_and_rural_add_on_by_hand(self):
+        # 91 FR 70337-70338 and 70637: the wage index on 60%, the COLA on 40%, then x 1.071.
+        def paid(**changes):
+            return hospital_outpatient(1000.0, dict(NATIONAL, wi=1.2, **changes), 0.6)
+        self.assertAlmostEqual(paid(), 720 + 400)
+        self.assertAlmostEqual(paid(cola=1.25), 720 + 500)
+        self.assertAlmostEqual(paid(opps_rural=0.071), 1120 * 1.071)
+        self.assertAlmostEqual(paid(cola=1.25, opps_rural=0.071), 1220 * 1.071)
+
+    def test_the_national_outpatient_rate_is_the_rate(self):
+        self.assertEqual(hospital_outpatient(3584.95, NATIONAL, 0.6), 3584.95)
 
     def test_per_year_rounds_the_unrounded_per_case(self):
         per_case = hospital_drg_payment(1.9294, OHSU_FACTORS, RATES)["addons"]

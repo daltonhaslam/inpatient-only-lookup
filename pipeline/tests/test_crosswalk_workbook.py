@@ -13,7 +13,7 @@ from pathlib import Path
 
 import openpyxl
 
-from crosswalk import workbook
+from crosswalk import exposure, workbook
 from hospital_fixture import OHSU, RATES
 
 DRGS = [{"drg": "165", "title": "Major Chest Procedures without CC/MCC", "weight": 1.9294, "amount": 14254.31},
@@ -53,16 +53,21 @@ def hospitals():
     """hospitals.json's shape: OHSU, a teaching hospital with no MA ratio, a nameless hospital."""
     return {"meta": {"source": {"label": "Impact file", "landing": "https://example.test/impact", "file": "impact.txt"},
                      "columns": {"wi": "FY 2027 Wage Index", "gaf": "GAF", "cola": "Cost of Living Adjustment", "tchop": "TCHOP", "tchcp": "TCHCP",
-                                 "dshopp": "DSHOPP", "dshcpp": "DSHCPP", "caseta44": "CASETA44",
+                                 "dshopp": "DSHOPP", "dshcpp": "DSHCPP", "opps_rural": "Rural flag", "caseta44": "CASETA44",
                                  "ime_caseta44": "IME_CASETA44", "name": "Name", "type": "Provider Type",
                                  "ccn": "Provider Number"},
                      "opps_labor_share": 0.6, "opps_labor_share_cite": "91 FR 70328",
+                     "opps_rural_adjustment": 0.071, "opps_rural_adjustment_cite": "91 FR 70332",
+                     "opps_source": {"label": "OPPS impact file", "landing": "https://example.test/opps", "file": "opps.csv"},
                      "maryland": "Maryland hospitals are paid under the state's all-payer model, not the IPPS.",
-                     "maryland_prefix": "21"},
+                     "maryland_prefix": "21",
+                     "ihs": "Indian Health Service hospitals are paid an all-inclusive rate per visit for outpatient care."},
             "hospitals": {"380009": OHSU,
                           "050242": dict(OHSU, name="=Teaching No Ratio", state="CA", ime_caseta44=None),
                           "090012": dict(OHSU, name=None, state="DC", tchop=0.0, tchcp=0.0, dshopp=0.0, dshcpp=0.0, wi=0.9)},
-            "maryland": {"210001": {"name": "Meritus Medical Center", "state": "MD"}}}
+            "maryland": {"210001": {"name": "Meritus Medical Center", "state": "MD"}},
+            "ihs": {"020026": {"name": "Alaska Native Medical Center", "state": "AK"},
+                    "320061": {"name": "=Gallup Indian Medical Center", "state": "NM"}}}
 
 
 def shares():
@@ -120,7 +125,7 @@ class Workbook(unittest.TestCase):
                      "OpStdHigh", "OpStdLow", "LaborShareHigh", "LaborShareLow", "PerWeightTotal", "PerWeightAddons",
                      "PerWeightMA", "DrgNum", "DrgWeight", "DrgTotal", "DrgAddons", "ApcNum", "ApcRate", "HospCCN",
                      "HospName", "HospState", "HospWI", "HospGAF", "HospTCHOP", "HospTCHCP", "HospDSHOPP", "HospDSHCPP",
-                     "HospMARatio"):
+                     "HospMARatio", "COLA", "HospCOLA", "OppsRural", "HospOppsRural"):
             self.assertIn(name, self.wb.defined_names)
 
     def test_inputs_ccn_cell(self):
@@ -138,9 +143,19 @@ class Workbook(unittest.TestCase):
         self.assertLessEqual({"HospitalKey", "HospitalRow", "HospName", "HospState"}, tokens(status))
         # The Maryland line is hospitals.json's own reason text, matched on its CCN prefix.
         meta = hospitals()["meta"]
-        for text in (workbook.maryland_status(meta), '"%s"' % meta["maryland_prefix"], workbook.NOT_FOUND,
+        for text in (workbook.maryland_status(meta), '"%s"' % meta["maryland_prefix"], workbook.ihs_status(meta), workbook.NOT_FOUND,
                      workbook.NATIONAL_STATUS):
             self.assertIn(text, status)
+        # The Indian Health Service line is matched on the list of their CCNs below the inputs.
+        self.assertIn("HospIHS", tokens(status))
+        sheet, ref = self.wb.defined_names["HospIHS"].attr_text.split("!")
+        self.assertEqual([c.value for row in ws[ref.replace("$", "")] for c in row], ["020026", "320061"])
+
+    def test_excel_takes_every_text_in_a_status_formula(self):
+        """Excel refuses a string literal over 255 characters in a formula: the reasons that ship must fit."""
+        meta = {"maryland": exposure.MARYLAND_REASON, "ihs": exposure.IHS_REASON}
+        for text in (workbook.maryland_status(meta), workbook.ihs_status(meta), workbook.NOT_FOUND, workbook.NATIONAL_STATUS):
+            self.assertLessEqual(len(text), 255, text)
 
     def test_each_factor_is_your_value_else_ccn_else_national(self):
         inputs = self.wb["Inputs"]
@@ -213,6 +228,7 @@ class Workbook(unittest.TestCase):
         self.assertEqual(cells(ratio), {letter["CASETA44"] + "8", letter["IME_CASETA44"] + "8"})
         self.assertIn("https://example.test/impact", ws["A3"].value)
         self.assertIn("Maryland", ws["A4"].value)
+        self.assertIn(hospitals()["meta"]["ihs"], ws["A4"].value)
         self.assertEqual(self.wb.defined_names["HospCCN"].attr_text, "'Hospitals'!$A$6:$A$8")
 
     def test_drg_weights_tab_prices_each_drg_once(self):
@@ -234,7 +250,7 @@ class Workbook(unittest.TestCase):
         self.assertLessEqual({"DrgTotal", "DrgNum", "MIN"}, tokens(at("Inpatient low")))
         self.assertLessEqual({"DrgTotal", "DrgNum", "MAX"}, tokens(at("Inpatient high")))
         self.assertLessEqual({"DrgAddons", "DrgNum", "MIN"}, tokens(at("IME + DSH low")))
-        self.assertLessEqual({"ApcRate", "OppsLaborShare", "OppsWageIndex"}, tokens(at("Outpatient rate")))
+        self.assertLessEqual({"ApcRate", "OppsLaborShare", "OppsWageIndex", "COLA", "OppsRural"}, tokens(at("Outpatient rate")))
         self.assertEqual(ws["%s4" % header["Caveat"]].value.split(" The DRG")[0], workbook.ALT_FLAG["dx"])
 
     def test_packaged_code_has_blank_inpatient_cells(self):
@@ -312,7 +328,7 @@ class Workbook(unittest.TestCase):
                       "https://example.test/impact", "https://example.test/aa"):
             self.assertIn(words, text)
         # hospitals.json's Maryland reason is its own sentence, never spliced into a parenthetical.
-        self.assertIn("says so beside the cell. " + hospitals()["meta"]["maryland"] + " ", text)
+        self.assertIn("says so beside the cell. " + hospitals()["meta"]["maryland"] + " " + hospitals()["meta"]["ihs"] + " ", text)
         self.assertNotIn("(" + hospitals()["meta"]["maryland"], text)
 
 

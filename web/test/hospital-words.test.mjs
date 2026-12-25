@@ -1,7 +1,7 @@
 // The hospital view's words and round figures (hospital-words.mjs).
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { EMPTY, fractionWord, roughMoney, series, addOnsOf, addOnsSpelled, ratesWords, partsWords, MA_ADD_ON } from '../src/hospital-words.mjs';
+import { EMPTY, fractionWord, roughMoney, series, addOnsOf, addOnsSpelled, ratesWords, outpatientWords, partsWords, MA_ADD_ON } from '../src/hospital-words.mjs';
 
 describe('fractionWord: the nearest named fraction, cutoffs at the midpoints', () => {
   const cases = [
@@ -63,6 +63,9 @@ describe('the add-ons a hospital gets, in words (K1, one place builds them)', ()
     assert.equal(ratesWords(addOnsOf(both), 1.44), 'wage index, cost-of-living adjustment, IME and DSH (operating and capital)');
     assert.equal(ratesWords([], 1.25), 'wage index and cost-of-living adjustment');
     assert.equal(ratesWords([]), 'wage index');
+    assert.equal(outpatientWords({ cola: 1, opps_rural: 0 }), 'wage index');
+    assert.equal(outpatientWords({ cola: 1, opps_rural: 0.071 }), 'wage index and 7.1% rural add-on');
+    assert.equal(outpatientWords({ cola: 1.44, opps_rural: 0.071 }), 'wage index, cost-of-living adjustment and 7.1% rural add-on');
     assert.equal(partsWords(addOnsOf(both)), 'IME and DSH each include their capital part');
     assert.equal(partsWords(addOnsOf(dsh)), 'DSH here is operating DSH only');
     assert.equal(partsWords(addOnsOf(capitalIme)), 'IME here is capital IME only; DSH includes its capital part');

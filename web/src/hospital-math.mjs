@@ -1,5 +1,5 @@
 // The Revenue at stake hospital view's math: one hospital's FY 2027 IPPS payment for each MS-DRG
-// (wage index, capital GAF, IME, DSH), its CY 2027 OPPS payment, the card's amounts rewritten for it,
+// (wage index, capital GAF, IME, DSH), its CY 2027 OPPS payment (wage index, COLA, rural add-on), the card's amounts rewritten for it,
 // the split by DRG, the per-year table and the summary strip. Pure: no DOM, no fetch, no wording
 // (hospital-words.mjs has that).
 //
@@ -17,7 +17,7 @@
 const RATES = ['operating', 'operating_wi_le1', 'capital', 'labor_share', 'labor_share_le1'];
 
 /** No adjustment: what the national figures assume (wage index, GAF and COLA 1, no add-ons). price.py NATIONAL. */
-export const NATIONAL = Object.freeze({ wi: 1, gaf: 1, cola: 1, tchop: 0, tchcp: 0, dshopp: 0, dshcpp: 0 });
+export const NATIONAL = Object.freeze({ wi: 1, gaf: 1, cola: 1, tchop: 0, tchcp: 0, dshopp: 0, dshcpp: 0, opps_rural: 0 });
 
 /**
  * x rounded to the cent the way Python's round(x, 2) does, so the browser and the pipeline agree:
@@ -65,8 +65,13 @@ export function drgPayment(weight, hospital, rates) {
   return paid;
 }
 
-/** An APC's national rate wage-adjusted for a hospital, unrounded. OPPS pays no IME or DSH. */
-export const outpatientRate = (rate, wi, laborShare) => rate * (laborShare * wi + 1 - laborShare);
+/**
+ * An APC's CY 2027 OPPS payment at a hospital, unrounded: rate × (labor share × wage index + (1 − labor share) ×
+ * COLA) × (1 + rural add-on), in the order of CMS's payment steps (91 FR 70337-70338; the COLA, 91 FR 70637).
+ * COLA is 1 except in Alaska and Hawaii; opps_rural is 0.071 at a rural sole community or essential access
+ * community hospital, else 0. OPPS pays no IME or DSH.
+ */
+export const outpatientRate = (rate, hospital, laborShare) => rate * (laborShare * hospital.wi + (1 - laborShare) * hospital.cola) * (1 + hospital.opps_rural);
 
 /**
  * A count of cases: a whole number of zero or more, given as a number or as the digits an input's
@@ -87,6 +92,7 @@ export function hospitalContext({ hospital, volume, meta }) {
   const { rates = {}, drg_weights: weights = {}, opps_labor_share: oppsLaborShare } = meta;
   for (const key of RATES) if (!Number.isFinite(rates[key])) throw new Error(`hospitals.json meta.rates.${key} is missing`);
   if (!Number.isFinite(oppsLaborShare)) throw new Error('hospitals.json meta.opps_labor_share is missing');
+  if (!Number.isFinite(hospital.opps_rural)) throw new Error('the hospital has no opps_rural factor');
   const paid = new Map();
   return {
     hospital,
@@ -103,7 +109,7 @@ export function hospitalContext({ hospital, volume, meta }) {
       }
       return paid.get(drg);
     },
-    outpatient: (rate) => outpatientRate(rate, hospital.wi, oppsLaborShare),
+    outpatient: (rate) => outpatientRate(rate, hospital, oppsLaborShare),
   };
 }
 
@@ -113,7 +119,7 @@ const rounded = ({ low, high }) => ({ low: round2(low), high: round2(high) });
 
 /**
  * The item card() draws, with this hospital's amounts: each family's range, the overall range, the
- * outpatient rate (wage-adjusted; op.national keeps the national rate) and the difference. Added:
+ * outpatient rate (at its wage index, COLA and rural add-on; op.national keeps the national rate) and the difference. Added:
  * addOn {low, high} on the item and on each family, the IME + DSH inside the inpatient amounts, or
  * null when the hospital has no add-ons. The ASC amount stays national (ASC wage rules differ). With
  * no hospital, or for a code with no comparison (packaged, anesthesia, unmapped, pending), the item

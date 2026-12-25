@@ -895,6 +895,18 @@
    "cite": "91 FR 70572",
    "source": "fr-2026-22739"
   },
+  "MA24-list": {
+   "claim": "CY2024 Medicare Advantage rule: the inpatient-only list applies to MA plans",
+   "quote": "We confirm that the Inpatient Only list applies to MA",
+   "cite": "88 FR 22192",
+   "source": "fr-2023-07115"
+  },
+  "MA24-dates": {
+   "claim": "CY2024 Medicare Advantage rule: applies to coverage beginning January 1, 2024",
+   "quote": "The provisions in this rule are applicable to coverage beginning January 1, 2024, except as otherwise noted.",
+   "cite": "88 FR 22120",
+   "source": "fr-2023-07115"
+  },
   "E27-notrequire": {
    "claim": "CY2027: removal does not require outpatient-only performance",
    "quote": "the removal of a service from the IPO list does not require the service to be performed only on an outpatient basis.",
@@ -1019,6 +1031,48 @@
    "claim": "CY2027: the OPPS labor-related share is 60 percent",
    "quote": "The OPPS labor-related share is 60 percent of the national OPPS payment.",
    "cite": "91 FR 70328",
+   "source": "fr-2026-22739"
+  },
+  "OPPS27-step1": {
+   "claim": "CY2027 OPPS payment steps: Step 1 takes 60 percent of the national rate as the labor-related portion",
+   "quote": "Step 1. Calculate 60 percent (the labor-related portion) of the national unadjusted payment rate.",
+   "cite": "91 FR 70337",
+   "source": "fr-2026-22739"
+  },
+  "OPPS27-steps": {
+   "claim": "CY2027 OPPS payment steps: 60 percent of the rate is multiplied by the wage index and the other 40 percent is added (Steps 1 to 5), then a rural SCH's or EACH's payment is multiplied by 1.071 (Step 6)",
+   "quote": "multiply the wage index adjusted payment rate by 1.071 to calculate the total payment.",
+   "cite": "91 FR 70338",
+   "source": "fr-2026-22739"
+  },
+  "OPPS27-rural": {
+   "claim": "CY2027: rural sole community hospitals, essential access community hospitals included, are paid 7.1 percent more for OPPS procedures",
+   "quote": "utilizing a budget neutral 7.1 percent payment adjustment for rural SCHs, including EACHs, for all services and procedures paid under the OPPS",
+   "cite": "91 FR 70332",
+   "source": "fr-2026-22739"
+  },
+  "OPPS27-COLA-how": {
+   "claim": "CY2027: the OPPS cost-of-living adjustment multiplies the nonlabor-related portion, after the wage adjustment",
+   "quote": "For OPPS payments that include a wage-adjustable portion, the COLA would apply to the nonlabor-related portion of the payment after the applicable wage adjustment is determined.",
+   "cite": "91 FR 70637",
+   "source": "fr-2026-22739"
+  },
+  "OPPS27-COLA": {
+   "claim": "CY2027: CMS applies the IPPS cost-of-living factors to the nonlabor portion of OPPS payment for Alaska and Hawaii hospitals (42 CFR 419.43(l))",
+   "quote": "we are finalizing our proposal to apply the finalized IPPS COLA factors to the non-labor portion of OPPS payment for hospitals located in Alaska and Hawaii for CY 2027 and future years.",
+   "cite": "91 FR 70638",
+   "source": "fr-2026-22739"
+  },
+  "OPPS27-copay": {
+   "claim": "CY2027: a hospital's copayment is the APC's coinsurance percentage of its own adjusted payment, the rural 7.1 percent included",
+   "quote": "Wage-adjusted copayment amount for the APC (SCH or EACH) = (Adjusted Medicare Payment * 1.071) * B.",
+   "cite": "91 FR 70341",
+   "source": "fr-2026-22739"
+  },
+  "OPPS27-IHS": {
+   "claim": "Hospitals of the Indian Health Service are excluded from the OPPS (42 CFR 419.20(b)(4)); they are paid the All-Inclusive Rate",
+   "quote": "In the intervening years, IHS and tribal facilities have been paid under the separately established All-Inclusive Rate (AIR).",
+   "cite": "91 FR 70503",
    "source": "fr-2026-22739"
   },
   "IPPS27-COLA": {

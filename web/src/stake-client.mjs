@@ -8,7 +8,7 @@ import { prepare, filterCodes, outsideCrosswalk, stateFromParams, hospitalParam,
 import { announcer } from './announce.mjs';
 import { fetchJson } from './fetch.mjs';
 
-// The hospital view's file URLs and Maryland's CCN prefix, put into this bundle by build.mjs (null: no picker in this build).
+// The hospital view's file URLs and the CCNs never offered (Maryland's prefix, the Indian Health Service's list), put into this bundle by build.mjs (null: no picker in this build).
 const HOSPITAL = typeof __HOSPITAL_ASSETS__ === 'undefined' ? null : __HOSPITAL_ASSETS__;
 
 // A landing on ?h=<CCN> will show a hospital's bar and summary where the empty picker is. Reserve their
@@ -16,7 +16,8 @@ const HOSPITAL = typeof __HOSPITAL_ASSETS__ === 'undefined' ? null : __HOSPITAL_
 // Dropped once the landing resolves: in the same change that shows the hospital (its bar and summary
 // then hold the space), or when it is not shown (an unknown CCN, a failed load, a later pick or Back to
 // national won). Left on, "Change hospital" would sit above a blank band. A Maryland CCN
-// (HOSPITAL.maryland, its state code) is never shown, so it reserves nothing.
+// (HOSPITAL.maryland, its state code) or an Indian Health Service one (HOSPITAL.ihs) is never shown, so it
+// reserves nothing.
 const RESERVE = 'hpick-h';
 // The page's Download Excel / CSV links stay national: while a hospital is shown (picked, set by start())
 // they say so (stake.mjs downloads(): data-hospital-label), and on an ?h= landing from the moment its
@@ -30,7 +31,7 @@ function labelDownloads() {
 }
 const reserve = (on) => { document.documentElement.classList.toggle(RESERVE, on); labelDownloads(); };
 const landing = HOSPITAL ? hospitalParam(window.location.search) : '';
-if (landing && !landing.startsWith(HOSPITAL.maryland)) reserve(true);
+if (landing && !landing.startsWith(HOSPITAL.maryland) && !HOSPITAL.ihs.includes(landing)) reserve(true);
 
 const $ = (selector, root = document) => root.querySelector(selector);
 
@@ -214,7 +215,7 @@ export function start(model) {
       },
       onClear: (ui) => transition(() => { setView(null); reserve(false); ui.show(null); update(); })
         .then(() => { $('#hp-q', mount)?.focus(); ui.say('Showing national rates.'); }),
-      // An ?h= that names no hospital the picker offers (Maryland, unknown): national, clean URL.
+      // An ?h= that names no hospital the picker offers (Maryland, Indian Health Service, unknown): national, clean URL.
       onInvalid: ({ keepUrl = false }) => { reserve(false); if (!keepUrl) { pending = ''; writeUrl(); } },
     })).catch(() => { picker = null; return null; });
     return picker;
