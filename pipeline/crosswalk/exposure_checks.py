@@ -44,6 +44,7 @@ def run(report, doc, tables, removed, t):
     removed {code: removal date}, t exposure.load_tables()."""
     hospitals = tables[HOSPITALS]
     _hospitals(report, hospitals, t)
+    _opps_factors(report, hospitals, t)
     _states(report, hospitals, t)
     _fixture(report, doc, tables, t)
     _national(report, doc)
@@ -86,6 +87,30 @@ def _hospitals(report, table, t):
                  "TCHOP > 0)" % (len(offered), len(t.impact), len(maryland), len(ihs), counts["teaching"], in_file))
 
 
+def _opps_factors(report, table, t):
+    """The outpatient factors: every hospital CMS flags for the 7.1% rural add-on is offered and gets it, and no
+    other does; and the wage index and COLA the outpatient rate uses, read from the IPPS file, are the OPPS file's."""
+    offered, value = table["hospitals"], t.facts["opps_rural_adjustment"]["value"]
+    flagged = {ccn for ccn, row in t.opps_impact.items() if row["rural"]}
+    expected = t.facts["expected"]["opps_rural"]
+    problems = [] if len(flagged) == expected else ["%d hospitals flagged for the rural add-on, expected %d" % (len(flagged), expected)]
+    problems += ["%s: flagged for the rural add-on, not offered" % ccn for ccn in sorted(flagged - set(offered))]
+    problems += ["%s: rural add-on %s, CMS's flag gives %s" % (ccn, row["opps_rural"], value if ccn in flagged else 0)
+                 for ccn, row in offered.items() if row["opps_rural"] != (value if ccn in flagged else 0)]
+    both = [ccn for ccn in offered if ccn in t.opps_impact]
+    problems += ["%s: %s %s in the IPPS file, %s in the OPPS file" % (ccn, key, offered[ccn][key], t.opps_impact[ccn][key])
+                 for ccn in both for key in ("wi", "cola") if offered[ccn][key] != t.opps_impact[ccn][key]]
+    island = [ccn for ccn, row in offered.items() if row["state"] in ("AK", "HI")]
+    if sorted(island) != sorted(ccn for ccn, row in offered.items() if row["cola"] != 1):
+        problems.append("the hospitals with a COLA are not exactly Alaska's and Hawaii's")
+    problems += ["%s: an Alaska or Hawaii hospital not in the OPPS file" % ccn for ccn in island if ccn not in t.opps_impact]
+    problems += ["%s: an Indian Health Service hospital in the OPPS file" % ccn for ccn in table["ihs"] if ccn in t.opps_impact]
+    report.check("outpatient factors from the OPPS impact file", problems, (
+        "%d hospitals get the %.1f%% rural add-on; the wage index and COLA equal the IPPS file's for the %d hospitals in both; "
+        "%d Alaska and Hawaii hospitals have a COLA; %d offered hospitals are not in the OPPS file (no add-on)") % (
+            len(flagged), value * 100, len(both), len(island), len(offered) - len(both)))
+
+
 def _states(report, table, t):
     """The state from the CCN agrees with the state CMS gives in the 2024 discharge file."""
     problems = []
@@ -120,7 +145,7 @@ def _fixture(report, doc, tables, t):
         details.append("DRG %s %s (IME + DSH %s%s)" % (drg, _dollars(want["total"]), _dollars(want["addons"]), operating))
     apc = fixture["apc"]
     labor = tables[HOSPITALS]["meta"]["opps_labor_share"]
-    if round(hospital_outpatient(apc["rate"], ohsu["wi"], labor), 2) != apc["at_hospital"]:
+    if round(hospital_outpatient(apc["rate"], ohsu, labor), 2) != apc["at_hospital"]:
         problems.append("APC %s at OHSU is not %s" % (apc["apc"], _dollars(apc["at_hospital"])))
     year = fixture["per_year"]
     addons = hospital_drg_payment(t.table5[year["drg"]]["weight"], ohsu, rates)["addons"]

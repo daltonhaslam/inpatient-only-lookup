@@ -17,6 +17,8 @@ Evaluates the workbook as shipped and copies with inputs typed in (in parallel),
    dropped): every Crosswalk amount against price.py, IME + DSH $0, no MA estimate.
 5. A Maryland CCN and an Indian Health Service CCN: the status reads hospitals.json's reason, and every
    Crosswalk amount stays national (against crosswalk.json).
+6. The Alaska or Hawaii hospital with the highest COLA and a mainland rural sole community hospital: every
+   Crosswalk amount against price.py, and the outpatient rate against CMS's payment steps written out.
 No scenario may leave an error value (#N/A, #VALUE!, ...) on the Crosswalk, Per year or Inputs tab.
 Needs: python3 -m venv V && V/bin/pip install formulas openpyxl. Exits 1 on any mismatch.
 """
@@ -86,7 +88,7 @@ def expected_rows(doc, hospital=None, rates=None, opps_labor_share=None):
     for code, item in sorted(doc["codes"].items()):
         rate = item["outpatient"]["rate"]
         if hospital and rate is not None:
-            rate = cents(hospital_outpatient(rate, hospital["wi"], opps_labor_share))
+            rate = cents(hospital_outpatient(rate, hospital, opps_labor_share))
         for fam in (item["inpatient"] or {}).get("families") or [None]:
             if fam is None:
                 rows.append((code, [rate] + [None] * 6, fam))
@@ -185,8 +187,10 @@ def main(argv=None):
     plain_ccn = next(c for c, h in sorted(table["hospitals"].items()) if c.startswith("0") and h["wi"] < 1
                      and not any(h[k] for k in ("tchop", "tchcp", "dshopp", "dshcpp")))
     maryland, ihs = sorted(table["maryland"])[0], sorted(table["ihs"])[0]
-    # Alaska or Hawaii: the operating COLA on the nonlabor portion (91 FR 50387); the highest one.
+    # Alaska or Hawaii: the COLA on both nonlabor portions (91 FR 50387, 70637); the highest one, which also gets
+    # the 7.1% rural outpatient add-on. And a mainland hospital that gets the add-on.
     cola_ccn = max(table["hospitals"], key=lambda c: (table["hospitals"][c]["cola"], c))
+    rural_ccn = next(c for c, h in sorted(table["hospitals"].items()) if h["opps_rural"] and h["cola"] == 1)
     # A row whose family's lowest DRG is 165 (the wage-index and Maryland samples).
     r165 = next(r for r, (_, _, fam) in enumerate(national, 2)
                 if fam and min(fam["drgs"], key=lambda d: d["amount"])["drg"] == "165")
@@ -201,7 +205,8 @@ def main(argv=None):
                      "plain": typed_copy(args.xlsx, {ccn: int(plain_ccn), trad: count}, folder, "plain"),
                      "maryland": typed_copy(args.xlsx, {ccn: maryland}, folder, "maryland"),
                      "ihs": typed_copy(args.xlsx, {ccn: ihs}, folder, "ihs"),
-                     "cola": typed_copy(args.xlsx, {ccn: cola_ccn}, folder, "cola")}
+                     "cola": typed_copy(args.xlsx, {ccn: cola_ccn}, folder, "cola"),
+                     "rural": typed_copy(args.xlsx, {ccn: rural_ccn}, folder, "rural")}
         with ProcessPoolExecutor(max_workers=min(len(scenarios), os.cpu_count() or 1)) as pool:
             results = dict(zip(scenarios, pool.map(evaluate, scenarios.values())))
 
@@ -293,6 +298,19 @@ def main(argv=None):
         amount = rates["operating"] if hospital["wi"] > 1 else rates["operating_wi_le1"]
         report.line(abs(added - w165["weight"] * amount * (1 - share) * (hospital["cola"] - 1)) < 1e-6,
                     "%s: in price.py, which the rows above hold the workbook to, the COLA adds %.2f to DRG 165's operating base, the nonlabor portion x (COLA - 1)" % (label, added))
+        report.clean(label, values)
+
+        # 7. The outpatient rate at that hospital and at a mainland rural sole community hospital, from CMS's steps
+        # written out here (91 FR 70337-70338, 70637), independently of price.py.
+        for key, sample in (("cola", cola_ccn), ("rural", rural_ccn)):
+            values, hospital = results[key], table["hospitals"][sample]
+            label = "CCN %s (COLA %s, rural add-on %s)" % (sample, hospital["cola"], hospital["opps_rural"])
+            report.line(hospital["opps_rural"] == 0.071, "%s: a hospital with the 7.1%% rural add-on is sampled" % label)
+            labor, nonlabor = 0.6 * apc["rate"] * hospital["wi"], 0.4 * apc["rate"] * hospital["cola"]
+            r = next(r for r in range(2, ws.max_row + 1) if str(ws["%s%d" % (header["APC"], r)].value) == apc["apc"])
+            report.match("%s APC %s outpatient rate" % (label, apc["apc"]),
+                         number(values["CROSSWALK"]["%s%d" % (header["Outpatient rate"], r)]), cents((labor + nonlabor) * 1.071))
+        report.rows(label, values, header, expected_rows(doc, hospital, rates, opps_share), "price.py")
         report.clean(label, values)
     finally:
         shutil.rmtree(folder)

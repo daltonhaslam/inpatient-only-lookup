@@ -201,6 +201,7 @@ class CalendarFollowUps(unittest.TestCase):
 
     SOURCES = [
         {"id": "ipps-2027-impact", "kind": "ipps_impact", "fy": 2027},
+        {"id": "opps-2027-impact", "kind": "opps_impact", "cy": 2027},
         {"id": "mup-inp-2024", "kind": "mup_inpatient", "dy": 2024},
         {"id": "asc-2027-additions", "kind": "asc_additions", "cy": 2027},
     ]
@@ -222,7 +223,7 @@ class CalendarFollowUps(unittest.TestCase):
 
     def test_the_impact_file_each_october(self):
         notes = self.notes("2027-10-01")
-        impact = [n for n in notes if "impact file" in n]
+        impact = [n for n in notes if "IPPS impact file" in n]
         self.assertEqual(len(impact), 1)
         self.assertIn("FY 2028", impact[0])
         self.assertIn("ipps-2028-impact", impact[0])
@@ -239,18 +240,23 @@ class CalendarFollowUps(unittest.TestCase):
         self.assertEqual(len(additions), 1)
         self.assertIn("CY 2028", additions[0])
         self.assertIn("asc-2028-additions", additions[0])
-        self.assertEqual(len(notes), 4, notes)   # the impact file and the MUP file are still due too
+        opps = [n for n in notes if "opps-2028-impact" in n]
+        self.assertEqual(len(opps), 1)
+        self.assertIn("rural add-on", opps[0])
+        self.assertEqual(len(notes), 5, notes)   # the IPPS impact file and the MUP file are still due too
 
     def test_a_repinned_source_drops_off_the_list(self):
         sources = [dict(s, fy=2028) if s["kind"] == "ipps_impact" else s for s in self.SOURCES]
         self.assertFalse([n for n in self.notes("2027-10-15", sources=sources) if "impact file" in n])
+        sources = [dict(s, cy=2028) if s["kind"] == "opps_impact" else s for s in self.SOURCES]
+        self.assertFalse([n for n in self.notes("2027-11-15", sources=sources) if "opps-2028-impact" in n])
         facts = {"deductibles": dict(self.FACTS["deductibles"], year=2028)}
         self.assertFalse([n for n in self.notes("2027-11-15", facts=facts) if "deductible" in n])
 
     def test_the_real_sources_and_facts_have_what_it_reads(self):
         import datetime
         notes = refresh.calendar_follow_ups(fetch.load_sources(), fetch.read_json(fetch.PIPELINE / "facts.json"), datetime.date(2099, 1, 1))
-        self.assertEqual(len(notes), 4, notes)
+        self.assertEqual(len(notes), 5, notes)
 
     def test_a_new_quarter_asks_for_the_asc_check(self):
         sources = fetch.load_sources()

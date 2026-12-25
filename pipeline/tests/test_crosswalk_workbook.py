@@ -53,10 +53,12 @@ def hospitals():
     """hospitals.json's shape: OHSU, a teaching hospital with no MA ratio, a nameless hospital."""
     return {"meta": {"source": {"label": "Impact file", "landing": "https://example.test/impact", "file": "impact.txt"},
                      "columns": {"wi": "FY 2027 Wage Index", "gaf": "GAF", "cola": "Cost of Living Adjustment", "tchop": "TCHOP", "tchcp": "TCHCP",
-                                 "dshopp": "DSHOPP", "dshcpp": "DSHCPP", "caseta44": "CASETA44",
+                                 "dshopp": "DSHOPP", "dshcpp": "DSHCPP", "opps_rural": "Rural flag", "caseta44": "CASETA44",
                                  "ime_caseta44": "IME_CASETA44", "name": "Name", "type": "Provider Type",
                                  "ccn": "Provider Number"},
                      "opps_labor_share": 0.6, "opps_labor_share_cite": "91 FR 70328",
+                     "opps_rural_adjustment": 0.071, "opps_rural_adjustment_cite": "91 FR 70332",
+                     "opps_source": {"label": "OPPS impact file", "landing": "https://example.test/opps", "file": "opps.csv"},
                      "maryland": "Maryland hospitals are paid under the state's all-payer model, not the IPPS.",
                      "maryland_prefix": "21",
                      "ihs": "Indian Health Service hospitals are paid an all-inclusive rate per visit for outpatient care."},
@@ -123,7 +125,7 @@ class Workbook(unittest.TestCase):
                      "OpStdHigh", "OpStdLow", "LaborShareHigh", "LaborShareLow", "PerWeightTotal", "PerWeightAddons",
                      "PerWeightMA", "DrgNum", "DrgWeight", "DrgTotal", "DrgAddons", "ApcNum", "ApcRate", "HospCCN",
                      "HospName", "HospState", "HospWI", "HospGAF", "HospTCHOP", "HospTCHCP", "HospDSHOPP", "HospDSHCPP",
-                     "HospMARatio"):
+                     "HospMARatio", "COLA", "HospCOLA", "OppsRural", "HospOppsRural"):
             self.assertIn(name, self.wb.defined_names)
 
     def test_inputs_ccn_cell(self):
@@ -248,7 +250,7 @@ class Workbook(unittest.TestCase):
         self.assertLessEqual({"DrgTotal", "DrgNum", "MIN"}, tokens(at("Inpatient low")))
         self.assertLessEqual({"DrgTotal", "DrgNum", "MAX"}, tokens(at("Inpatient high")))
         self.assertLessEqual({"DrgAddons", "DrgNum", "MIN"}, tokens(at("IME + DSH low")))
-        self.assertLessEqual({"ApcRate", "OppsLaborShare", "OppsWageIndex"}, tokens(at("Outpatient rate")))
+        self.assertLessEqual({"ApcRate", "OppsLaborShare", "OppsWageIndex", "COLA", "OppsRural"}, tokens(at("Outpatient rate")))
         self.assertEqual(ws["%s4" % header["Caveat"]].value.split(" The DRG")[0], workbook.ALT_FLAG["dx"])
 
     def test_packaged_code_has_blank_inpatient_cells(self):

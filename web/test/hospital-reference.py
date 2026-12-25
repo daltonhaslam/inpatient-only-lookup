@@ -19,7 +19,7 @@ def main():
     out = []
     for hospital in ask["hospitals"]:
         drgs = [price.hospital_drg_payment(w, hospital, rates) for w in ask["weights"]]
-        outpatient = [price.hospital_outpatient(rate, hospital["wi"], share) for rate in ask["apc"]]
+        outpatient = [price.hospital_outpatient(rate, hospital, share) for rate in ask["apc"]]
         years = [price.per_year(count, price.hospital_drg_payment(w, hospital, rates)["addons"]) for count, w in ask["years"]]
         out.append({"drgs": drgs, "drgs_cents": [{k: round(v, 2) for k, v in d.items()} for d in drgs],
                     "outpatient": outpatient, "outpatient_cents": [round(v, 2) for v in outpatient], "years": years})

@@ -6,11 +6,14 @@ IME, DSH, outlier or other hospital-specific adjuster is applied, so published e
 include a hospital's adjusters run higher.
 
 hospital_drg_payment and hospital_outpatient are the same payments at one hospital (wage index,
-capital GAF, Alaska/Hawaii COLA, IME and DSH from the FY 2027 impact file): the reference the browser's hospital view
-and the build's checks are held to.
+capital GAF, Alaska/Hawaii COLA, IME and DSH from the FY 2027 IPPS impact file, the rural outpatient
+add-on from the CY 2027 OPPS one): the reference the browser's hospital view and the build's checks
+are held to.
 """
 # The hospital factors hospital_drg_payment reads (keys of an impact-file row, exposure_sources).
 PAYMENT_FACTORS = ("wi", "gaf", "cola", "tchop", "tchcp", "dshopp", "dshcpp")
+# Every hospital factor: those, and the one only hospital_outpatient reads (it also reads wi and cola).
+FACTORS = PAYMENT_FACTORS + ("opps_rural",)
 
 
 def drg_payment(drg, ref):
@@ -22,7 +25,7 @@ def drg_payment(drg, ref):
 
 
 # A hospital with no adjustment: what the national figure assumes (wage index, GAF and COLA 1, no add-ons).
-NATIONAL = {**dict.fromkeys(PAYMENT_FACTORS, 0.0), "wi": 1.0, "gaf": 1.0, "cola": 1.0}
+NATIONAL = {**dict.fromkeys(FACTORS, 0.0), "wi": 1.0, "gaf": 1.0, "cola": 1.0}
 
 
 def hospital_drg_payment(weight, hospital, rates):
@@ -52,10 +55,17 @@ def hospital_drg_payment(weight, hospital, rates):
     return paid
 
 
-def hospital_outpatient(rate, wi, labor_share):
-    """An APC's national rate wage-adjusted for a hospital: rate x (labor share x wi + 1 - labor
-    share), unrounded. OPPS pays no IME or DSH."""
-    return rate * (labor_share * wi + 1 - labor_share)
+def hospital_outpatient(rate, hospital, labor_share):
+    """An APC's CY 2027 OPPS payment at a hospital, unrounded: rate x (labor share x wage index +
+    (1 - labor share) x COLA) x (1 + rural add-on).
+
+    The order is the rule's payment steps (91 FR 70337-70338): the wage index on the labor share, plus
+    the nonlabor share (Steps 1-5), then x 1.071 at a rural sole community or essential access community
+    hospital (Step 6; hospital["opps_rural"] is 0.071 there, else 0). The COLA, new for CY 2027 in Alaska
+    and Hawaii, multiplies the nonlabor share after the wage adjustment is determined (91 FR 70637;
+    42 CFR 419.43(l)); the printed steps do not mention it, so it goes where that share is added (Step 5).
+    OPPS pays no IME or DSH."""
+    return rate * (labor_share * hospital["wi"] + (1 - labor_share) * hospital["cola"]) * (1 + hospital["opps_rural"])
 
 
 def per_year(count, per_case):

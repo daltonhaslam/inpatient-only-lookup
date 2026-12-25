@@ -636,6 +636,16 @@
    "note": "FY 2027 IPPS impact file: one row per IPPS hospital with its wage index, capital GAF, IME (TCHOP, TCHCP), DSH (DSHOPP, DSHCPP), transfer-adjusted cases (CASETA44, IME_CASETA44) and provider type. Zip holds the final-rule txt, the correction-notice txt (the one read: 'FY 2027 IPPS Impact File - Correction Notice.txt', tab-delimited, Latin-1), a combined xlsx and the variable descriptions. Modeled values; CMS points to the Provider Specific File for actual payment."
   },
   {
+   "id": "opps-2027-impact",
+   "kind": "opps_impact",
+   "cy": 2027,
+   "rule": "CMS-1850-FC",
+   "url": "https://www.cms.gov/files/zip/2027-fr-opps-facility-specific-impacts.zip",
+   "landing": "https://www.cms.gov/medicare/payment/prospective-payment-systems/hospital-outpatient/regulations-notices/cms-1850-fc",
+   "sha256": "0e398c0f7599573090cec1a737312aa6a72acd77a9612281da0529c26458f95c",
+   "note": "CY 2027 OPPS final rule facility-specific impacts: one row per facility paid under the OPPS. Read for CMS's flag 'Rural Sole Community and Essential Access Hospitals' (the 7.1% outpatient add-on), and to cross-check the wage index and the Alaska and Hawaii cost-of-living adjustment against the IPPS impact file. The CSV is the member read."
+  },
+  {
    "id": "mup-inp-2024",
    "kind": "mup_inpatient",
    "dy": 2024,

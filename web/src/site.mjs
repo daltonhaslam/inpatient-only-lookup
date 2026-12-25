@@ -52,5 +52,6 @@ export const CFR = {
   '412.322': 'https://www.ecfr.gov/current/title-42/section-412.322',
   '413.76': 'https://www.ecfr.gov/current/title-42/section-413.76',
   '419.20': 'https://www.ecfr.gov/current/title-42/section-419.20',
+  '419.43': 'https://www.ecfr.gov/current/title-42/section-419.43',
   '419.22': 'https://www.ecfr.gov/current/title-42/section-419.22',
 };

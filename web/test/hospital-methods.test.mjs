@@ -67,6 +67,12 @@ test('the per-year ceiling and the MA estimate', () => {
   for (const words of [ceiling(vMeta.data_year), `under ${vMeta.suppressed_below}`, hMeta.columns.ime_caseta44, 'same MS-DRG mix', 'not saved']) assert.ok(text.includes(words), words);
 });
 
+test('the outpatient formula: COLA on the nonlabor share, then the rural add-on, each with its rule page', () => {
+  assert.match(text, /Outpatient = the APC’s national rate × \(60% × wage index \+ 40% × COLA\) × 1\.071 at a rural sole community/);
+  for (const cite of ['91 FR 70337', '91 FR 70338', '91 FR 70637', '91 FR 70638', '91 FR 70332', '42 CFR 419.43(l)', '42 CFR 419.43(g)']) assert.ok(text.includes(cite), cite);
+  assert.ok(text.includes('410 hospitals in the picker get it') && text.includes('54 hospitals in the picker are not in that file'));
+});
+
 test('the patient share: the deductibles from patient-shares.json with the fact sheet; the ASC additions with their FR document, pages and extra codes; one Procedure Price Lookup link', () => {
   assert.ok(text.includes(money(deductibles.part_a_inpatient)) && text.includes(money(deductibles.part_b)));
   assert.ok(html.includes(deductibles.url), 'fact sheet link');
@@ -110,12 +116,12 @@ test('the hospital sections and the patient-share section are built independentl
   for (const id of ['m-hosp-h', 'm-left-h', 'm-ma-h', 'm-year-h']) assert.ok(noShares.includes(`id="${id}"`), id);
   assert.ok(!noShares.includes('id="m-share-h"'));
   assert.deepEqual(methodsSources(tablesFrom({ hospitals: null, volume: null })).map((s) => s.id), [aMeta.source.id]);
-  assert.deepEqual(methodsSources(tablesFrom({ ascNew: null, shares: null })).map((s) => s.id), [hMeta.source.id, vMeta.source.id]);
+  assert.deepEqual(methodsSources(tablesFrom({ ascNew: null, shares: null })).map((s) => s.id), [hMeta.source.id, hMeta.opps_source.id, vMeta.source.id]);
 });
 
 test('the sources table gains the new files, each once', () => {
   const rows = methodsSources(tablesFrom());
   const ids = rows.map((s) => s.id);
-  for (const id of ['ipps-2027-impact', 'mup-inp-2024', 'asc-2027-additions']) assert.equal(ids.filter((x) => x === id).length, 1, id);
+  for (const id of ['ipps-2027-impact', 'opps-2027-impact', 'mup-inp-2024', 'asc-2027-additions']) assert.equal(ids.filter((x) => x === id).length, 1, id);
   assert.ok(rows.every((s) => s.label && s.landing && s.file));
 });

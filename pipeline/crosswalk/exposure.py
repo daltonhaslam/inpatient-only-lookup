@@ -1,6 +1,7 @@
 """The derived tables behind the hospital view and the patient share (see build.py).
 
-    hospitals.json        every hospital the picker offers, with its FY 2027 impact-file factors,
+    hospitals.json        every hospital the picker offers, with its FY 2027 impact-file factors
+                          and its CY 2027 rural outpatient add-on (opps_rural),
                           and the Maryland and Indian Health Service hospitals it names but does not
                           offer; meta.drg_weights
                           has the Table 5 weight of every DRG the crosswalk prices and meta.rates
@@ -46,6 +47,7 @@ COINSURANCE = 0.2                 # Part B coinsurance: the ASC share, and Adden
 # alone (the patient share reads no Addendum A), so its label is not the crosswalk's.
 SOURCE_LABELS = {
     "ipps-2027-impact": ("FY 2027 IPPS final rule impact file, correction notice", [(xs.IMPACT_MEMBER, True)]),
+    "opps-2027-impact": ("CY 2027 OPPS final rule (CMS-1850-FC) facility-specific impact file", [(xs.OPPS_IMPACT_MEMBER, True)]),
     "mup-inp-2024": ("Medicare Inpatient Hospitals - by Provider and Service, data year 2024", []),
     "asc-2027-additions": ("CY 2027 ASC final rule (CMS-1850-FC), Final Additions to the List of ASC Covered Procedures",
                            [(xs.ADDITIONS_MEMBER, True)]),
@@ -57,7 +59,7 @@ SOURCE_LABELS = {
 def load_tables():
     """Everything assemble() reads besides crosswalk.json, as one namespace."""
     return types.SimpleNamespace(
-        impact=xs.load_impact(), volume=xs.load_drg_volume(), mup_states=xs.load_mup_states(),
+        impact=xs.load_impact(), opps_impact=xs.load_opps_impact(), volume=xs.load_drg_volume(), mup_states=xs.load_mup_states(),
         copays=xs.load_copays(), asc_rates=sources.load_asc(), opps=sources.load_opps(),
         asc_2026=xs.load_asc_2026(), asc_2027=xs.load_asc_2027(), additions=xs.load_asc_additions(),
         table5=sources.load_table5(), facts=fetch.read_json(FACTS))
@@ -94,23 +96,35 @@ def left_out(ccn, row):
     return "ihs" if row["type"] == IHS_TYPE else None
 
 
+def rural_add_on(ccn, t):
+    """The hospital's OPPS rural adjustment: 0.071 where CMS's OPPS impact file flags a rural sole community or
+    essential access community hospital, else 0 (a hospital the file does not list gets none)."""
+    row = t.opps_impact.get(ccn)
+    return t.facts["opps_rural_adjustment"]["value"] if row and row["rural"] else 0.0
+
+
 def hospitals_table(t):
     rows = sorted(t.impact.items())
-    offered = {ccn: row for ccn, row in rows if left_out(ccn, row) is None}
+    offered = {ccn: dict(row, opps_rural=rural_add_on(ccn, t)) for ccn, row in rows if left_out(ccn, row) is None}
     maryland, ihs = ({ccn: {"name": row["name"], "state": row["state"]} for ccn, row in rows if left_out(ccn, row) == why}
                      for why in ("maryland", "ihs"))
-    labor = t.facts["opps_labor_share"]
+    labor, rural = t.facts["opps_labor_share"], t.facts["opps_rural_adjustment"]
     return {
         "meta": {
             "source": source_meta("ipps-2027-impact"),
-            "columns": dict(xs.IMPACT_ID_COLUMNS, **dict(xs.IMPACT_FACTORS)),
+            "opps_source": source_meta("opps-2027-impact"),
+            "columns": dict(xs.IMPACT_ID_COLUMNS, **dict(xs.IMPACT_FACTORS), opps_rural=xs.OPPS_COLUMNS["rural"]),
             "state": "from the CCN's first two digits",
             "counts": {"offered": len(offered), "teaching": sum(1 for row in offered.values() if row["tchop"] > 0),
                        "in_file": len(t.impact), "teaching_in_file": sum(1 for row in t.impact.values() if row["tchop"] > 0),
-                       "maryland": len(maryland), "ihs": len(ihs)},
+                       "maryland": len(maryland), "ihs": len(ihs),
+                       "opps_rural": sum(1 for row in offered.values() if row["opps_rural"]),
+                       "cola": sum(1 for row in offered.values() if row["cola"] != 1),
+                       "not_in_opps_file": sum(1 for ccn in offered if ccn not in t.opps_impact)},
             "maryland": MARYLAND_REASON, "maryland_prefix": MARYLAND, "ihs": IHS_REASON,
             "provider_types": {str(code): label for code, label in sorted(xs.PROVIDER_TYPES.items())},
             "opps_labor_share": labor["value"], "opps_labor_share_cite": labor["cite"],
+            "opps_rural_adjustment": rural["value"], "opps_rural_adjustment_cite": rural["cite"],
         },
         "hospitals": offered,
         "maryland": maryland,

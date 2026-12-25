@@ -25,7 +25,7 @@ export function methodsTables({ hospitals, volume, ascNew, shares, citations, so
     if (!c) throw new Error(`citations.json has no ${id}`);
     return c;
   };
-  const quotes = { ma: quote('E27-MA'), asc618: quote('ASC27-618'), asc64629: quote('ASC27-64629'), labor: quote('OPPS27-labor-share'), cola: quote('IPPS27-COLA'), ihs: quote('OPPS27-IHS') };
+  const quotes = { ma: quote('E27-MA'), asc618: quote('ASC27-618'), asc64629: quote('ASC27-64629'), labor: quote('OPPS27-labor-share'), cola: quote('IPPS27-COLA'), ihs: quote('OPPS27-IHS'), step1: quote('OPPS27-step1'), steps: quote('OPPS27-steps'), oppsColaHow: quote('OPPS27-COLA-how'), oppsCola: quote('OPPS27-COLA') };
   if (hospitals) {
     // The page names two exclusions, Maryland and the Indian Health Service; another one must change the
     // wording, not hide in it.
@@ -39,7 +39,7 @@ export function methodsTables({ hospitals, volume, ascNew, shares, citations, so
 }
 
 /** Rows for the Methods sources table that the hospital view and the patient share add: {id, label, landing, file}. */
-export const methodsSources = (t) => [...(t.hospitals ? [t.hospitals.source, t.volume.source] : []), ...(t.ascNew ? [t.ascNew.source] : [])];
+export const methodsSources = (t) => [...(t.hospitals ? [t.hospitals.source, t.hospitals.opps_source, t.volume.source] : []), ...(t.ascNew ? [t.ascNew.source] : [])];
 
 /** The MUP file's count column "by" its CCN and MS-DRG columns. */
 const mupKeys = (v) => `${code(v.columns.count)} by ${code(v.columns.ccn)} and ${code(v.columns.drg)}`;
@@ -47,16 +47,17 @@ const mupKeys = (v) => `${code(v.columns.count)} by ${code(v.columns.ccn)} and $
 /** The factor table: each figure a hospital's card uses, the file it is read from and the column. */
 function factorTable(t, r) {
   const c = t.hospitals.columns;
-  const impact = 'Impact file';
+  const impact = 'Inpatient impact file';
   const rows = [
     ['Hospital name and CCN (state from the CCN’s first two digits)', impact, `${code(c.name)}, ${code(c.ccn)}`],
     ['Wage index (inpatient operating and outpatient)', impact, code(c.wi)],
     ['Capital geographic adjustment factor (GAF)', impact, code(c.gaf)],
-    ['Operating cost-of-living adjustment (Alaska and Hawaii; 1 elsewhere)', impact, code(c.cola)],
+    ['Cost-of-living adjustment, inpatient operating and outpatient (Alaska and Hawaii; 1 elsewhere)', impact, code(c.cola)],
     ['Operating IME', impact, code(c.tchop)],
     ['Capital IME', impact, code(c.tchcp)],
     ['Operating DSH', impact, code(c.dshopp)],
     ['Capital DSH', impact, code(c.dshcpp)],
+    [`Outpatient rural add-on, ${pct(t.hospitals.opps_rural_adjustment)} where CMS flags the hospital`, 'Outpatient impact file', code(c.opps_rural)],
     ['Medicare Advantage cases per traditional Medicare case (the MA estimate)', impact, `${code(c.ime_caseta44)} ÷ ${code(c.caseta44)}`],
     ['Hospital type (sole community, Medicare-dependent and others)', impact, code(c.type)],
     ['MS-DRG relative weight', esc(r.weightsTable), 'weight'],
@@ -85,20 +86,23 @@ function hospitalSections(t, r) {
   const { quotes } = t;
   const counts = h.counts;
   const opps = h.opps_labor_share;
+  const rural = h.opps_rural_adjustment;
   return `<section class="block" aria-labelledby="m-hosp-h">
 <h2 id="m-hosp-h">At a hospital’s rates</h2>
 <p>Two add-ons raise a hospital’s inpatient payment. <strong>IME</strong> is the indirect medical education adjustment, paid to teaching hospitals (${cfr('412.105')}). <strong>DSH</strong> is the disproportionate share hospital adjustment, paid to hospitals that serve many low-income patients (${cfr('412.106')}). The hospital view calls them the teaching and safety-net add-ons; “safety-net” is this site’s word, and CMS’s names are the formal ones.</p>
-<p>Pick a hospital on the <a href="/revenue-at-stake/">Revenue at stake</a> page and every compared card is recomputed in your browser at that hospital’s FY 2027 inpatient and CY 2027 outpatient rates. The national figures are the same formula with each factor at its national value: wage index, GAF and COLA of 1, no IME or DSH.</p>
+<p>Pick a hospital on the <a href="/revenue-at-stake/">Revenue at stake</a> page and every compared card is recomputed in your browser at that hospital’s FY 2027 inpatient and CY 2027 outpatient rates. The national figures are the same formula with each factor at its national value: wage index, GAF and COLA of 1, no IME, DSH or rural add-on.</p>
 <ol class="plain steps">
 <li><strong>Operating base</strong> = MS-DRG weight × ${cents(r.operating)} × (labor share × wage index + (1 − labor share) × COLA). The labor share is ${pct(h.rates.labor_share)} when the wage index is above 1, else ${pct(h.rates.labor_share_le1)}. The cost-of-living adjustment (COLA) is 1 except in Alaska and Hawaii, where CMS multiplies the nonlabor-related portion by it (${fr(t.quotes.cola.cite)}).</li>
 <li><strong>Capital base</strong> = MS-DRG weight × ${cents(r.capital)} × GAF. For Alaska and Hawaii the GAF already includes the capital cost-of-living adjustment.</li>
 <li><strong>IME</strong> = operating base × the operating IME factor + capital base × the capital IME factor.</li>
 <li><strong>DSH</strong> = operating base × the operating DSH factor + capital base × the capital DSH factor. CMS’s operating factor already pays only the empirically justified 25% of DSH; the other 75%, adjusted for the change in the uninsured rate, funds uncompensated care payments, which are left out (below).</li>
 <li><strong>Total</strong> = operating base + capital base + IME + DSH.</li>
-<li><strong>Outpatient</strong> = the APC’s national rate × (${pct(opps)} × wage index + ${pct(1 - opps)}). Outpatient payment carries no IME or DSH, at a hospital or a surgery center. The surgery-center rate stays national: its wage rules differ.</li>
+<li><strong>Outpatient</strong> = the APC’s national rate × (${pct(opps)} × wage index + ${pct(1 - opps)} × COLA) × ${Number((1 + rural).toFixed(3))} at a rural sole community or essential access community hospital. The order is CMS’s payment steps (${fr(quotes.step1.cite)}, ${fr(quotes.steps.cite)}): the wage index on the labor share, plus the rest of the rate, then the rural add-on. Outpatient payment carries no IME or DSH, at a hospital or a surgery center. The surgery-center rate stays national: its wage rules differ.</li>
+<li><strong>The outpatient COLA</strong> is new for CY 2027: Alaska and Hawaii only, the same factors as the inpatient one, on the ${pct(1 - opps)} nonlabor share once the wage adjustment is determined (${fr(quotes.oppsColaHow.cite)}, ${fr(quotes.oppsCola.cite)}; ${cfr('419.43', '42 CFR 419.43(l)')}). The rule’s printed steps do not mention it, so putting it inside the amount the rural add-on multiplies is our reading.</li>
+<li><strong>The rural add-on</strong> is ${pct(h.opps_rural_adjustment)} (${fr(h.opps_rural_adjustment_cite)}; ${cfr('419.43', '42 CFR 419.43(g)')}). ${num(counts.opps_rural)} hospitals in the picker get it: the ones CMS flags in its CY 2027 outpatient impact file. ${num(counts.not_in_opps_file)} hospitals in the picker are not in that file and get none here; if one of them is a rural sole community hospital, its outpatient rate is understated.</li>
 <li><strong>Rounding.</strong> Every figure is computed unrounded and rounded to the cent once, so a part can differ from its total by a cent. A per-year figure is the count × the unrounded per-case amount, rounded once.</li>
 </ol>
-<p>The hospital factors come from CMS’s ${out(h.source.landing, esc(h.source.label))} (${esc(h.source.file)}): its modeled values for each IPPS hospital, not a hospital’s actual payments. The counts come from CMS’s ${out(v.source.landing, esc(v.source.label))} (${esc(v.source.file)}). The rates run on two calendars, as above: FY 2027 for inpatient, CY 2027 for outpatient. The counts are ${v.data_year} discharges.</p>
+<p>The hospital factors come from CMS’s ${out(h.source.landing, esc(h.source.label))} (${esc(h.source.file)}): its modeled values for each IPPS hospital, not a hospital’s actual payments. The rural add-on’s flag comes from CMS’s ${out(h.opps_source.landing, esc(h.opps_source.label))} (${esc(h.opps_source.file)}); the build fails unless the wage index and COLA in that file equal the inpatient file’s for every hospital in both. The counts come from CMS’s ${out(v.source.landing, esc(v.source.label))} (${esc(v.source.file)}). The rates run on two calendars, as above: FY 2027 for inpatient, CY 2027 for outpatient. The counts are ${v.data_year} discharges.</p>
 ${factorTable(t, r)}
 <p>The picker offers ${num(counts.offered)} of the ${num(counts.in_file)} hospitals in the impact file; ${num(counts.teaching)} of them are teaching hospitals (operating IME above 0). Two groups are left out. Puerto Rico’s hospitals are in.</p>
 <ul class="plain">
@@ -113,7 +117,7 @@ ${factorTable(t, r)}
 <li><strong>Uncompensated care payments.</strong> Paid with each claim during the year as an interim amount, but settled at cost report to a fixed yearly total (${cfr('412.106', '42 CFR 412.106(i)')}), so a case billed outpatient does not lose it.</li>
 <li><strong>Outliers.</strong> Extra payment for an unusually costly case is not modelled.</li>
 <li><strong>Quality adjustments.</strong> The value-based purchasing, readmissions reduction and hospital-acquired condition reduction programs change a hospital’s payments by percentages the cards do not apply.</li>
-<li><strong>Sole community and Medicare-dependent hospitals.</strong> SCHs are paid the higher of the federal rate or a hospital-specific rate (${cfr('412.92', '42 CFR 412.92(d)')}); MDHs get the federal rate plus 75% of any difference (${cfr('412.108', '42 CFR 412.108(c)')}, which as written covers cost-reporting periods beginning before January 1, 2027 unless Congress extends it). This page shows the federal rate.</li>
+<li><strong>Sole community and Medicare-dependent hospitals.</strong> SCHs are paid the higher of the federal rate or a hospital-specific rate (${cfr('412.92', '42 CFR 412.92(d)')}); MDHs get the federal rate plus 75% of any difference (${cfr('412.108', '42 CFR 412.108(c)')}, which as written covers cost-reporting periods beginning before January 1, 2027 unless Congress extends it). This page shows the federal rate for inpatient care; the outpatient rate has the rural add-on where CMS pays it.</li>
 <li><strong>Direct GME</strong> is not a per-case payment. It follows the Medicare and Medicare Advantage share of a hospital’s inpatient days (${cfr('413.76', '42 CFR 413.76')}), so cases moving outpatient lower it slightly, and later. It is described here, not counted.</li>
 </ul>
 </section>

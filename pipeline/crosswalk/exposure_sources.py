@@ -20,6 +20,7 @@ from crosswalk.sources import ASC_AA, addendum_rows, at_least, cached, money, re
 
 SOURCE_OF = {
     "load_impact": "ipps-2027-impact",          # FY 2027 impact file, correction-notice txt
+    "load_opps_impact": "opps-2027-impact",     # CY 2027 OPPS facility impact file, csv
     "load_drg_volume": "mup-inp-2024",          # Medicare Inpatient Hospitals by Provider and Service, DY2024
     "load_mup_states": "mup-inp-2024",
     "load_copays": "addenda-2027",              # CY2027 final Addendum B, copayment columns
@@ -29,6 +30,7 @@ SOURCE_OF = {
 }
 
 IMPACT_MEMBER = r"Impact File - Correction Notice\.txt$"
+OPPS_IMPACT_MEMBER = r"FR27 Impact File [^/]*\.csv$"
 ADDITIONS_MEMBER = r"additions to the list of asc covered procedures"
 
 # CMS provider-number (CCN) state codes: the first two digits of the CCN. 67 is Texas's second
@@ -55,6 +57,9 @@ IMPACT_COLUMNS = {"wi": "FY 2027 Wage Index", "gaf": "GAF", "cola": "Cost of Liv
 IMPACT_FACTORS = tuple((key, IMPACT_COLUMNS[key]) for key in PAYMENT_FACTORS + ("caseta44", "ime_caseta44"))
 # The impact file's identifying columns (hospitals.json meta.columns, with IMPACT_FACTORS).
 IMPACT_ID_COLUMNS = {"ccn": "Provider Number", "name": "Name", "type": "Provider Type"}
+# The OPPS impact file's columns: the 7.1% rural add-on's flag (0 or 1), and the two factors both files carry.
+OPPS_COLUMNS = {"ccn": "Provider Number", "rural": "Rural Sole Community and Essential Access Hospitals",
+                "cola": "Cost of Living Adjustment", "wi": "Post Reclassification Wage Index"}
 MUP_COLUMNS = ("Rndrng_Prvdr_CCN", "Rndrng_Prvdr_State_Abrvtn", "DRG_Cd", "Tot_Dschrgs")
 MUP_KEYS = dict(zip(("ccn", "state", "drg", "count"), MUP_COLUMNS))      # by what each holds (drg-volume meta)
 MUP_SUPPRESSED_BELOW = 11
@@ -106,6 +111,26 @@ def load_impact():
         value["type"] = kind
         hospitals[ccn] = value
     return at_least(hospitals, 3000, "FY 2027 impact file")
+
+
+@cached
+def load_opps_impact():
+    """{CCN: {"rural": bool, "cola", "wi"}}: every facility in CMS's CY 2027 OPPS final rule impact file.
+    rural is CMS's flag for the 7.1% add-on (rural sole community and essential access community
+    hospitals); the wage index and COLA are read to check the IPPS file's against (exposure_checks)."""
+    columns = {key: "^%s$" % re.escape(label) for key, label in OPPS_COLUMNS.items()}
+    facilities = {}
+    for row in read_table(SOURCE_OF["load_opps_impact"], OPPS_IMPACT_MEMBER, columns, prefer_spreadsheet=False):
+        ccn = row["ccn"]
+        if not ccn and not any(row.values()):
+            continue
+        if not CCN_RE.match(ccn) or ccn in facilities:
+            raise parse.ParseError("OPPS impact file: bad or repeated row for %r" % ccn)
+        if row["rural"] not in ("0", "1"):
+            raise parse.ParseError("OPPS impact file: %s rural flag is %r" % (ccn, row["rural"]))
+        facilities[ccn] = {"rural": row["rural"] == "1", **{key: _number(row[key], "%s %s" % (ccn, OPPS_COLUMNS[key]))
+                                                            for key in ("cola", "wi")}}
+    return at_least(facilities, 3000, "CY 2027 OPPS impact file")
 
 
 # ---------------------------------------------------------------- discharges (2024)

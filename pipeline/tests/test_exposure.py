@@ -21,6 +21,7 @@ RAW_PRESENT = fetch.RAW.is_dir() and any(fetch.RAW.iterdir())
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "crosswalk"
 FACTS = {"deductibles": {"year": 2027, "part_a_inpatient": 1776, "part_b": 292, "source": "s", "url": "u"},
          "opps_labor_share": {"value": 0.6, "cite": "c"},
+         "opps_rural_adjustment": {"value": 0.071, "cite": "c"},
          "asc_additions_2027": {"count": 2, "also_added": ["64629"], "cite": "c"},
          "expected": {"hospitals_offered": [1, 2], "teaching_in_file": 2, "ihs": 0,
                       "shares": {"11111": {"asc_share": 316.996, "opps_share": 716.99, "asc_more": False}}}}
@@ -100,6 +101,10 @@ class Facts(unittest.TestCase):
         for code in additions["also_added"]:
             self.assertIn("CPT code %s" % code, quotes)
         self.assertEqual(self.quoted[additions["citations"][-1]]["cite"], additions["cite"])
+        rural = self.facts["opps_rural_adjustment"]
+        self.assertIn(" %.1f percent payment adjustment" % (rural["value"] * 100), self.quoted[rural["citation"]]["quote"])
+        self.assertEqual(self.quoted[rural["citation"]]["cite"], rural["cite"])
+        self.assertIn("by %.3f " % (1 + rural["value"]), self.quoted["OPPS27-steps"]["quote"])
         labor = self.facts["opps_labor_share"]
         self.assertIn("is %d percent" % round(labor["value"] * 100), self.quoted[labor["citation"]]["quote"])
         self.assertEqual(self.quoted[labor["citation"]]["cite"], labor["cite"])
@@ -294,7 +299,7 @@ class HospitalsCheck(unittest.TestCase):
            "caseta44": 10.0, "ime_caseta44": None, "type": 0}
 
     def check(self, impact, table=None, facts=FACTS):
-        t = types.SimpleNamespace(impact=impact, facts=facts)
+        t = types.SimpleNamespace(impact=impact, facts=facts, opps_impact={"380009": {"rural": True, "cola": 1.0, "wi": 1.0}})
         with mock.patch.object(exposure, "source_meta", return_value={}):
             table = table or exposure.hospitals_table(t)
         report = checks.Report()
@@ -307,7 +312,8 @@ class HospitalsCheck(unittest.TestCase):
         self.assertEqual(report.failures, 0, report.lines)
         self.assertEqual(list(table["hospitals"]), ["380009"])
         self.assertEqual(table["maryland"], {"210001": {"name": "A", "state": "MD"}})
-        self.assertEqual(table["meta"]["counts"], {"offered": 1, "teaching": 1, "in_file": 2, "teaching_in_file": 2, "maryland": 1, "ihs": 0})
+        self.assertEqual(table["meta"]["counts"], {"offered": 1, "teaching": 1, "in_file": 2, "teaching_in_file": 2, "maryland": 1, "ihs": 0,
+                                                      "opps_rural": 1, "cola": 0, "not_in_opps_file": 0})
 
     def test_a_maryland_hospital_offered_fails(self):
         impact = {"380009": self.ROW, "210001": dict(self.ROW, state="MD")}
@@ -336,6 +342,40 @@ class HospitalsCheck(unittest.TestCase):
         impact = {"%06d" % n: self.ROW for n in range(380001, 380004)}
         report, _ = self.check(impact)
         self.assertIn("3 hospitals offered, expected 1-2", "\n".join(report.lines))
+
+
+class OppsFactors(unittest.TestCase):
+    """The 7.1% rural add-on comes from CMS's OPPS impact file, whose wage index and COLA must match the IPPS file's."""
+    IMPACT = {"380009": HospitalsCheck.ROW, "380010": HospitalsCheck.ROW, "020001": dict(HospitalsCheck.ROW, state="AK", cola=1.28)}
+    OPPS = {"380009": {"rural": True, "cola": 1.0, "wi": 1.0}, "020001": {"rural": False, "cola": 1.28, "wi": 1.0}}
+    FACTS = dict(FACTS, expected=dict(FACTS["expected"], opps_rural=1))
+
+    def check(self, opps=None, change=None):
+        t = types.SimpleNamespace(impact=self.IMPACT, facts=self.FACTS, opps_impact=opps or self.OPPS)
+        with mock.patch.object(exposure, "source_meta", return_value={}):
+            table = exposure.hospitals_table(t)
+        if change:
+            change(table["hospitals"])
+        report = checks.Report()
+        exposure_checks._opps_factors(report, table, t)
+        return "\n".join(report.lines), report.failures, table["hospitals"]
+
+    def test_only_a_flagged_hospital_gets_the_add_on(self):
+        lines, failures, offered = self.check()
+        self.assertEqual(failures, 0, lines)
+        self.assertEqual({ccn: h["opps_rural"] for ccn, h in offered.items()}, {"380009": 0.071, "380010": 0.0, "020001": 0.0})
+        self.assertIn("1 offered hospitals are not in the OPPS file", lines)
+
+    def test_a_wrong_add_on_count_wage_index_or_cola_fails(self):
+        self.assertIn("380010: rural add-on 0.071", self.check(change=lambda h: h["380010"].update(opps_rural=0.071))[0])
+        self.assertIn("380009: rural add-on 0.0", self.check(change=lambda h: h["380009"].update(opps_rural=0.0))[0])
+        more = dict(self.OPPS, **{"380010": {"rural": True, "cola": 1.0, "wi": 1.0}})
+        self.assertIn("2 hospitals flagged for the rural add-on, expected 1", self.check(opps=more)[0])
+        for key in ("wi", "cola"):
+            other = dict(self.OPPS, **{"020001": dict(self.OPPS["020001"], **{key: 1.5})})
+            self.assertIn("020001: %s" % key, self.check(opps=other)[0])
+        gone = {"380009": self.OPPS["380009"]}
+        self.assertIn("020001: an Alaska or Hawaii hospital not in the OPPS file", self.check(opps=gone)[0])
 
 
 class Volume(unittest.TestCase):

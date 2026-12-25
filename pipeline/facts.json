@@ -16,6 +16,11 @@
   "cite": "91 FR 70328",
   "citation": "OPPS27-labor-share"
  },
+ "opps_rural_adjustment": {
+  "value": 0.071,
+  "cite": "91 FR 70332",
+  "citation": "OPPS27-rural"
+ },
  "asc_additions_2027": {
   "count": 618,
   "also_added": ["64629"],
@@ -27,6 +32,7 @@
   "hospitals_offered": [3000, 3200],
   "teaching_in_file": 1327,
   "ihs": 26,
+  "opps_rural": 410,
   "ohsu": {
    "ccn": "380009",
    "drgs": {

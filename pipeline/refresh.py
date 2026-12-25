@@ -311,7 +311,7 @@ BUILD = "python3 pipeline/crosswalk/build.py"
 def calendar_follow_ups(sources, facts, today):
     """The Revenue at stake sources refresh.py does not discover, each listed from the day its next
     version is due until it is repinned: the IPPS impact file when the next FY starts (October 1), the
-    MUP inpatient file each spring (data year + 3, April), the deductibles each November (facts.json)
+    OPPS impact file with the November final rule, the MUP inpatient file each spring (data year + 3, April), the deductibles each November (facts.json)
     and the next year's ASC additions with the November final rule."""
     def newest(kind, key):
         years = [source[key] for source in sources if source["kind"] == kind and key in source]
@@ -325,6 +325,12 @@ def calendar_follow_ups(sources, facts, today):
                      "source ids), update facts.json expected (hospital counts, the OHSU anchors), run CMS's new MS-DRG grouper "
                      "(pipeline/crosswalk/cms_grouper/README.md) and rebuild: %s"
                      % (fy + 1, datetime.date(fy, 10, 1).isoformat(), fy + 1, fy + 1, BUILD))
+    opps = newest("opps_impact", "cy")
+    if opps and today >= datetime.date(opps, 11, 1):
+        notes.append("The CY %d OPPS final rule (each November) comes with a facility-specific impact file: pin it as "
+                     "opps-%d-impact in sources.json, check the 7.1%% rural add-on, the labor share and the Alaska and Hawaii "
+                     "cost-of-living adjustment in the rule (pipeline/facts.json, citations.json), update facts.json "
+                     "expected.opps_rural, and rebuild: %s" % (opps + 1, opps + 1, BUILD))
     dy = newest("mup_inpatient", "dy")
     if dy and today >= datetime.date(dy + 3, 4, 1):
         notes.append("CMS posts Medicare Inpatient Hospitals - by Provider and Service each spring: pin data year %d as "

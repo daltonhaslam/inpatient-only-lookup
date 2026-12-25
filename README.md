@@ -37,7 +37,7 @@ pipeline/fetch.py         downloads them to data/raw/ (not in the repo)
 pipeline/build.py         parses them, builds each code's dated history, and reconciles it
 pipeline/derived/         the result: small JSON tables, committed
 pipeline/rules.json       facts about each final rule: citations, stated counts, printed code lists
-pipeline/citations.json   172 passages quoted from the Federal Register, each checked against its page
+pipeline/citations.json   177 passages quoted from the Federal Register, each checked against its page
 data/labels.json          this project's own plain-language procedure labels
 web/                      the static site, generated from the tables above
 ```
@@ -67,7 +67,7 @@ cd web && npm ci && npm run build && npm test
 download is the table it claims to be, notices files CMS has replaced in place, and then rebuilds and re-runs
 every check. It ends by listing what still needs a person: a new rule's Federal Register facts in `rules.json`,
 the page copy for that year, labels for new codes, and, as each comes due, the Revenue at stake sources it does not
-discover (the impact file each October, the MUP file each spring, the deductibles and the ASC additions each
+discover (the IPPS impact file each October, the OPPS one each November, the MUP file each spring, the deductibles and the ASC additions each
 November; see below). Pushing to `main` deploys.
 
 ## Building from a clone
@@ -98,7 +98,9 @@ and unadjusted: no wage index, IME, DSH or outlier. It is an estimate of revenue
 reason to keep a case inpatient. Status decisions stay clinical, under the two-midnight rule.
 
 **At your hospital.** A picker on `/revenue-at-stake/` applies one IPPS hospital's FY 2027 wage index, capital GAF,
-IME and DSH (operating and capital) to every card, in the browser. A summary says how much of the typical loss is
+IME and DSH (operating and capital) to every card, in the browser. The outpatient rate gets the wage index, the CY 2027
+cost-of-living adjustment in Alaska and Hawaii, and the 7.1% add-on at the 410 rural sole community and essential access
+community hospitals CMS flags in its OPPS impact file. A summary says how much of the typical loss is
 teaching and DSH add-ons. Each card gains the split by DRG and a per-year ceiling built from the hospital's 2024
 traditional Medicare discharges, plus estimated Medicare Advantage cases (operating IME only). Counts can be edited
 on the page and are never saved. Uncompensated care, outliers, quality programs, SCH/MDH hospital-specific rates and
@@ -122,7 +124,7 @@ How it is built:
   procedure clusters, and the unrelated, any-OR and medical fallbacks, and is built from CMS's definitions text.
 - **Pricing.** FY 2027 Table 5 weight x ($6,848.00 operating + $539.95 capital). The result is a low to high range
   across the family, because CC/MCC severity is not known. At a hospital, the same weight with its factors from the
-  FY 2027 IPPS impact file (`web/src/hospital-math.mjs`, the same formula as `pipeline/crosswalk/price.py`).
+  FY 2027 IPPS and CY 2027 OPPS impact files (`web/src/hospital-math.mjs`, the same formula as `pipeline/crosswalk/price.py`).
 - **Checks.** The build fails closed unless every check passes. Results are written to
   `pipeline/out/crosswalk-checks.txt`. One of them compares every PCS set x diagnosis with CMS's official MS-DRG
   v44 grouper: the family must be exactly the DRGs CMS's grouper reaches. CMS's grouper is Java, so it is run by
@@ -141,7 +143,7 @@ data/crosswalk/                   the mappings, adjudications and review log (se
 pipeline/derived/crosswalk.json   the result, one entry per code
 pipeline/derived/crosswalk.xlsx   the same, with amounts as live formulas over an Inputs tab (a CCN cell picks a
                                   hospital) plus Hospitals and Per year tabs
-pipeline/derived/hospitals.json   each IPPS hospital's factors from the FY 2027 impact file, and the DRG weights
+pipeline/derived/hospitals.json   each IPPS hospital's factors from the FY 2027 IPPS and CY 2027 OPPS impact files, and the DRG weights
 pipeline/derived/drg-volume.json  2024 traditional Medicare discharges by hospital and MS-DRG (MUP, the DRGs used)
 pipeline/derived/patient-shares.json  the national patient's share at an ASC and a hospital outpatient department
 pipeline/derived/asc-new-2027.json    CMS's 2027 additions to the ASC covered procedures list
@@ -164,7 +166,7 @@ Site pages: `/revenue-at-stake/` (search and filter), `/help-review/` (how to re
 - **Each October** (new FY weights and grouper): update the pinned sources, including the new FY's IPPS impact file
   (correction-notice version), run CMS's new grouper (`pipeline/crosswalk/cms_grouper/README.md`), rebuild, re-run
   the checks, and look at every family that changed.
-- **Each November** (the OPPS/ASC final rule and CMS's deductibles notice): update the deductibles in
+- **Each November** (the OPPS/ASC final rule and CMS's deductibles notice): pin the new OPPS facility impact file and check the rural add-on, update the deductibles in
   `pipeline/facts.json` and pin the next year's ASC additions list.
 - **Each January** (new APC rates, next year's removals): map the new codes with `mapper.py`, two passes, then
   adjudicate.
@@ -181,8 +183,8 @@ python3 pipeline/crosswalk/mapper.py check data/crosswalk/passes/a/m01.json
 
 `pipeline/crosswalk/verify_workbook.py` recomputes the workbook with an independent evaluator: the national
 amounts against `crosswalk.json` to the cent, your own wage index, OHSU (CCN 380009) against the anchors in
-`facts.json` including a per-year row, a hospital with no add-ons, a Maryland CCN, an Indian Health Service CCN, and the Alaska or Hawaii hospital with the
-highest cost-of-living factor. The seven evaluations run in parallel, about a minute and a half in all. Make the virtual environment outside the repository (nothing ignores it here):
+`facts.json` including a per-year row, a hospital with no add-ons, a Maryland CCN, an Indian Health Service CCN, the Alaska or Hawaii hospital with the
+highest cost-of-living factor, and a mainland rural sole community hospital. The eight evaluations run in parallel, about a minute and a half in all. Make the virtual environment outside the repository (nothing ignores it here):
 
 ```bash
 python3 -m venv ~/.venvs/iol-verify && ~/.venvs/iol-verify/bin/pip install formulas openpyxl
