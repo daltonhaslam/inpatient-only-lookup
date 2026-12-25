@@ -313,7 +313,7 @@ class HospitalsCheck(unittest.TestCase):
         self.assertEqual(list(table["hospitals"]), ["380009"])
         self.assertEqual(table["maryland"], {"210001": {"name": "A", "state": "MD"}})
         self.assertEqual(table["meta"]["counts"], {"offered": 1, "teaching": 1, "in_file": 2, "teaching_in_file": 2, "maryland": 1, "ihs": 0,
-                                                      "opps_rural": 1, "cola": 0, "not_in_opps_file": 0})
+                                                      "opps_rural": 1, "not_in_opps_file": 0})
 
     def test_a_maryland_hospital_offered_fails(self):
         impact = {"380009": self.ROW, "210001": dict(self.ROW, state="MD")}

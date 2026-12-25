@@ -119,7 +119,6 @@ def hospitals_table(t):
                        "in_file": len(t.impact), "teaching_in_file": sum(1 for row in t.impact.values() if row["tchop"] > 0),
                        "maryland": len(maryland), "ihs": len(ihs),
                        "opps_rural": sum(1 for row in offered.values() if row["opps_rural"]),
-                       "cola": sum(1 for row in offered.values() if row["cola"] != 1),
                        "not_in_opps_file": sum(1 for ccn in offered if ccn not in t.opps_impact)},
             "maryland": MARYLAND_REASON, "maryland_prefix": MARYLAND, "ihs": IHS_REASON,
             "provider_types": {str(code): label for code, label in sorted(xs.PROVIDER_TYPES.items())},

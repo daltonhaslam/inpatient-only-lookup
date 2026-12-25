@@ -68,6 +68,7 @@ CEILING = ("A ceiling, not a forecast: it counts every {year} case in those MS-D
 # The CCN status line beside the Hospital CCN cell.
 NATIONAL_STATUS = "National: no hospital. Type a CCN to apply its wage index, COLA, IME, DSH and rural add-on."
 NATIONAL_FALLBACK = "Using national values."
+NO_NAME = "(no name in CMS's file)"
 NOT_FOUND = "CCN not found on the Hospitals tab. " + NATIONAL_FALLBACK
 
 
@@ -424,7 +425,8 @@ def _hospitals_sheet(wb, hospitals):
     header = [label.format(**meta["columns"]) for _, label, *_ in HOSPITAL_COLUMNS]
     rows = [[dict(offered[ccn], ccn=ccn).get(key) if key else None for key, *_ in HOSPITAL_COLUMNS] for ccn in sorted(offered)]
     note = ("%d hospitals: every hospital the site's picker offers, factors as CMS wrote them (fractions: 0.31139 = "
-            "31.139%%). The outpatient rural add-on is 7.1%% where CMS's CY 2027 OPPS impact file flags the hospital. Not listed: Maryland and Indian Health Service hospitals. %s %s" % (len(rows), meta["maryland"], meta["ihs"]))
+            "31.139%%). The outpatient rural add-on is %.1f%% where CMS's CY 2027 OPPS impact file flags the hospital. Not listed: Maryland and Indian Health Service hospitals. %s %s" % (
+                len(rows), meta["opps_rural_adjustment"] * 100, meta["maryland"], meta["ihs"]))
     columns = list(enumerate(HOSPITAL_COLUMNS, 1))
     return _lookup_sheet(wb, "Hospitals", "IPPS hospitals and their FY 2027 inpatient and CY 2027 outpatient payment factors", header, rows, meta["source"],
                          [9, 44, 6, 12, 12, 12, 11, 11, 11, 11, 16, 11, 11, 11],
@@ -459,12 +461,12 @@ def _inputs_sheet(wb, doc, hospitals):
     ws["A6"], ws["B6"] = "Row on the Hospitals tab", '=IF(HospitalKey="","",IFERROR(MATCH(HospitalKey,HospCCN,0),"not found"))'
     found = "INDEX(%s,HospitalRow)"
     prefix = meta["maryland_prefix"]
-    ws["C4"] = ('=IF(HospitalKey="",{national},IF(ISNUMBER(HospitalRow),"Hospital: "&IF({name}="","(no name in CMS\'s file)",'
+    ws["C4"] = ('=IF(HospitalKey="",{national},IF(ISNUMBER(HospitalRow),"Hospital: "&IF({name}="",{no_name},'
                 '{name})&", "&{state}&", CCN "&{ccn},IF(LEFT(HospitalKey,{n})={prefix},{maryland},'
                 'IF(ISNUMBER(MATCH(HospitalKey,HospIHS,0)),{ihs},{not_found}))))').format(
         national=_text(NATIONAL_STATUS), name=found % "HospName", state=found % "HospState", ccn=found % "HospCCN",
         n=len(prefix), prefix=_text(prefix), maryland=_text(maryland_status(meta)),
-        ihs=_text(ihs_status(meta)), not_found=_text(NOT_FOUND))
+        ihs=_text(ihs_status(meta)), not_found=_text(NOT_FOUND), no_name=_text(NO_NAME))
     ws["C4"].font = Font(bold=True)
     for name, ref in (("HospitalCCN", "$B$4"), ("HospitalKey", "$B$5"), ("HospitalRow", "$B$6"), ("HospitalStatus", "$C$4")):
         _name(wb, name, "Inputs", ref)
@@ -503,7 +505,7 @@ def _inputs_sheet(wb, doc, hospitals):
     ws.cell(row=r, column=1, value="Indian Health Service hospitals, not on the Hospitals tab (name, then CCN)").font = Font(bold=True)
     first = r + 1
     for r, (ccn, row) in enumerate(sorted(hospitals["ihs"].items()), first):
-        _put(ws, r, 1, "%s, %s" % (row["name"] or "(no name in CMS's file)", row["state"]))
+        _put(ws, r, 1, "%s, %s" % (row["name"] or NO_NAME, row["state"]))
         ws.cell(row=r, column=3, value=ccn).number_format = "@"
     _name(wb, "HospIHS", "Inputs", "$C$%d:$C$%d" % (first, r))
     ws.freeze_panes = "A%d" % (INPUT_HEADER_ROW + 1)
@@ -552,10 +554,10 @@ def _readme_sheet(wb, doc, hospitals, shares, year):
          "cost-of-living factor, 1 elsewhere); capital base = capital "
          "federal rate x GAF. IME = operating base x operating IME + capital base x capital IME; DSH the same with the DSH "
          "factors. Outpatient = APC rate x (outpatient labor share x wage index + (1 - outpatient labor share) x COLA) x (1 + "
-         "outpatient rural add-on, 7.1% at rural sole community and essential access community hospitals). Inpatient low "
+         "outpatient rural add-on, %.1f%% at rural sole community and essential access community hospitals). Inpatient low "
          "and high are the lowest and highest DRG in the family. Outpatient minus highest DRG and outpatient minus lowest "
          "DRG are the outpatient rate less each end of that range; negative means the "
-         "hospital is paid less outpatient.", None),
+         "hospital is paid less outpatient." % (hospitals["meta"]["opps_rural_adjustment"] * 100), None),
         ("", None),
         ("Years", "h"),
         ("Outpatient: CY 2027 OPPS (from Jan 1, 2027).", None),
