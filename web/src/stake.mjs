@@ -2,7 +2,7 @@
 // Build-time only. Reads the normalized model from stake-data.mjs, never crosswalk.json keys.
 import { SITE, CFR, claimHref } from './site.mjs';
 import { formatDate, num, plural, blank, csv as toCsv } from './engine.mjs';
-import { esc, out, cfr, scroller, captionedScroller } from './views.mjs';
+import { esc, out, fr, cfr, scroller, captionedScroller } from './views.mjs';
 import { layout } from './pages.mjs';
 import { safeProfile } from './stake-data.mjs';
 import { packShare, shareHtml } from './patient-share.mjs';
@@ -316,7 +316,7 @@ ${guardrail(stake)}
 <li>The range is the whole MS-DRG family. Where a real case lands depends on its secondary diagnoses (CC/MCC), which this cannot know.</li>
 <li>The expected principal diagnosis is one typical choice, with an alternative only where it changes the family. Real cases vary.</li>
 <li>Outliers, transfers, post-acute transfer reductions, new-technology add-on payments and device credits are not modelled.</li>
-<li>Fee-for-service Medicare only. Medicare Advantage and other payers pay on their own contracts.${hospital ? ' The per-year view counts MA cases only for the operating IME Medicare pays on them (see Medicare Advantage, above).' : ''}</li>
+<li>Fee-for-service Medicare’s rates only. Medicare Advantage plans must follow the inpatient-only list when deciding coverage (${cfr('422.101', '42 CFR 422.101(b)(2)')}; ${fr('88 FR 22192')}), but they and other payers pay hospitals on their own contracts.${hospital ? ' The per-year view counts MA cases only for the operating IME Medicare pays on them (see Medicare Advantage, above).' : ''}</li>
 <li>Labels are this site’s own plain-language names, not CPT descriptors, and may be less specific than the code.</li>
 </ul>
 </section>

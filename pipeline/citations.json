@@ -895,6 +895,18 @@
    "cite": "91 FR 70572",
    "source": "fr-2026-22739"
   },
+  "MA24-list": {
+   "claim": "CY2024 Medicare Advantage rule: the inpatient-only list applies to MA plans",
+   "quote": "We confirm that the Inpatient Only list applies to MA",
+   "cite": "88 FR 22192",
+   "source": "fr-2023-07115"
+  },
+  "MA24-dates": {
+   "claim": "CY2024 Medicare Advantage rule: applies to coverage beginning January 1, 2024",
+   "quote": "The provisions in this rule are applicable to coverage beginning January 1, 2024, except as otherwise noted.",
+   "cite": "88 FR 22120",
+   "source": "fr-2023-07115"
+  },
   "E27-notrequire": {
    "claim": "CY2027: removal does not require outpatient-only performance",
    "quote": "the removal of a service from the IPO list does not require the service to be performed only on an outpatient basis.",

@@ -37,7 +37,7 @@ pipeline/fetch.py         downloads them to data/raw/ (not in the repo)
 pipeline/build.py         parses them, builds each code's dated history, and reconciles it
 pipeline/derived/         the result: small JSON tables, committed
 pipeline/rules.json       facts about each final rule: citations, stated counts, printed code lists
-pipeline/citations.json   178 passages quoted from the Federal Register, each checked against its page
+pipeline/citations.json   180 passages quoted from the Federal Register, each checked against its page
 data/labels.json          this project's own plain-language procedure labels
 web/                      the static site, generated from the tables above
 ```

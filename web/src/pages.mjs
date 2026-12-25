@@ -504,7 +504,7 @@ export function methods(ctx) {
 <section class="block" aria-labelledby="lim-h">
 <h2 id="lim-h">Limits</h2>
 <ul class="plain">
-<li>This is fee-for-service Medicare. Other payers keep their own lists.</li>
+<li>The files are fee-for-service Medicare’s. For coverage beginning January 1, 2024, Medicare Advantage plans must also follow the inpatient-only list and 42 CFR 412.3 when deciding coverage (${cfr('422.101', '42 CFR 422.101(b)(2)')}; ${fr('88 FR 22192')}). What a plan pays a contracted hospital is a matter for the contract. Other payers set their own rules.</li>
 <li>Off the inpatient-only list does not mean payable. A code can carry another status that Medicare does not pay on an outpatient claim.</li>
 <li>Changes are dated to the first day of the quarter in which Addendum B shows them.</li>
 <li>For a code that was never on the list, the site says only that. It has no label and no status history for those codes.</li>

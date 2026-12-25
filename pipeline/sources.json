@@ -518,6 +518,17 @@
    "sha256": "9ff0c9a6d64e916baf2c8582127481f72e1b6cde9a3403c325d92c2b7e550a4e"
   },
   {
+   "id": "fr-2023-07115",
+   "kind": "fr_text",
+   "published": "2023-04-12",
+   "doc": "2023-07115",
+   "fr": "88 FR 22120",
+   "rule": "CMS-4201-F",
+   "url": "https://www.govinfo.gov/content/pkg/FR-2023-04-12/html/2023-07115.htm",
+   "landing": "https://www.govinfo.gov/app/details/FR-2023-04-12/2023-07115",
+   "sha256": "3781c55bdbbde21797b714d0804d0419fcfc6c14de6b0fee985d41a7410a0bad"
+  },
+  {
    "id": "fr-2018-24243",
    "kind": "fr_text",
    "published": "2018-11-21",
