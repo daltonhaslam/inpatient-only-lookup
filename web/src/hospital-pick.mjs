@@ -56,6 +56,9 @@ function rank(h, tokens) {
   return worst + 1;
 }
 
+/** Every word of the query is a whole word of the name ("indian", but not "indian" in "Indiana"). */
+const wholeWords = (h, tokens) => tokens.every((token) => h.words.includes(token));
+
 const byName = (a, b) => (a.name || `~${a.ccn}`).localeCompare(b.name || `~${b.ccn}`) || a.ccn.localeCompare(b.ccn);
 
 /**
@@ -64,7 +67,8 @@ const byName = (a, b) => (a.name || `~${a.ccn}`).localeCompare(b.name || `~${b.c
  * state ("ME", "in", "oregon") lists that state's hospitals first, ahead of names that merely start
  * with it ("Medical", "Institute"). {matches (at most LIMIT), total, maryland: true when a Maryland
  * hospital would have matched, ihs: true when an Indian Health Service one would have and the options are
- * few enough to show in full, so that it is seen to be missing ("medical" matches hundreds)}.
+ * few enough to show in full, so that it is seen to be missing ("medical" matches hundreds). Matches on
+ * whole words count too: "indian hospital" also finds every Indiana hospital, but few named Indian}.
  */
 export function findHospitals(index, query) {
   const tokens = words(query);
@@ -78,7 +82,10 @@ export function findHospitals(index, query) {
   hits.sort((a, b) => a[0] - b[0] || byName(a[1], b[1]));
   let maryland = state === 'MD';
   if (!state) for (const h of index.maryland.values()) if (rank(h, tokens) !== null) { maryland = true; break; }
-  const ihs = hits.length <= LIMIT && [...index.ihs.values()].some((h) => h.state === state || rank(h, tokens) !== null);
+  const left = [...index.ihs.values()];
+  const ihs = hits.length <= LIMIT
+    ? left.some((h) => h.state === state || rank(h, tokens) !== null)
+    : left.some((h) => wholeWords(h, tokens)) && hits.filter(([, h]) => wholeWords(h, tokens)).length <= LIMIT;
   return { matches: hits.slice(0, LIMIT).map(([, h]) => h), total: hits.length, maryland, ihs };
 }
 

@@ -122,6 +122,13 @@ describe('picker messages', () => {
     assert.match(notOffered(index, '210001', reasons), /^Meritus Medical Center \(210001\) is not offered here\. Maryland hospitals/);
     for (const ccn of ['380009', '999999']) assert.equal(notOffered(index, ccn, reasons), null);
   });
+  test('an Indian Health Service hospital is explained when only looser matches (Indiana) fill the list, not for a common word', () => {
+    const crowd = hospitalIndex({ ...list, h: Array.from({ length: 30 }, (_, i) => [`15${String(i).padStart(4, '0')}`, `Indiana Medical Center ${i}`, 'IN', 0]), states: { ...list.states, IN: 'Indiana' } });
+    const result = findHospitals(crowd, 'indian medical center');
+    assert.deepEqual([result.total, result.ihs], [30, true]);
+    assert.ok(pickerMessage(result, 'indian medical center', reasons).note.startsWith(reasons.ihs));
+    for (const query of ['medical center', 'indiana', 'india']) assert.equal(findHospitals(crowd, query).ihs, false, query);
+  });
   test('matches: the count is spoken; more than LIMIT says to keep typing', () => {
     assert.deepEqual(pickerMessage(findHospitals(index, 'ohsu'), 'ohsu', MD), { note: '', spoken: '1 hospital. Use the arrow keys to choose.' });
     const many = hospitalIndex({ states: { TX: 'Texas' }, h: Array.from({ length: 30 }, (_, i) => [`67${String(i).padStart(4, '0')}`, `Texas Hospital ${i}`, 'TX', 0]), md: [] });
