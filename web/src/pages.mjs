@@ -1,6 +1,6 @@
 // Page templates. Build-time only: everything here becomes static HTML in docs/.
-import { SITE, feedbackHref, CFR } from './site.mjs';
-import { formatDate, monthYear, lookup, countsAt, periodIndex, stateAt, dayNumber, num, plural, scale, isScheduled } from './engine.mjs';
+import { SITE, feedbackHref, CFR, MANUAL } from './site.mjs';
+import { formatDate, monthYear, lookup, countsAt, periodIndex, stateAt, dayNumber, num, plural, scale, isScheduled, codeKind } from './engine.mjs';
 import { homeLd, codeLd, jsonLdScript } from './llms.mjs';
 import { esc, out, fr, cfr, verdict, eventList, codeRow, axis, axisYears, pct, scheduledNote, captionedScroller } from './views.mjs';
 
@@ -240,6 +240,21 @@ ${families}
 
 // ---- history ------------------------------------------------------------------------------
 
+/** Codes CMS's text says are being deleted while its file still lists them for a phase's year (rules.json notes).
+ *  Empty once a January file drops them. */
+const deletedStaying = (ctx, phase) => ctx.notes.filter((note) => note.from === phase.date)
+  .flatMap((note) => note.codes.filter((code) => phase.staying.includes(code)).map((code) => ({ code, cite: note.cite })));
+
+/** " CMS's file keeps N codes on the list for YEAR.", with the ones CMS says are being deleted. */
+function stayingNote(ctx, phase) {
+  const kept = ` CMS’s file keeps ${num(phase.start)} codes on the list for ${phase.year}.`;
+  const doubted = deletedStaying(ctx, phase);
+  if (!doubted.length) return kept;
+  const wait = ctx.scheduled === String(phase.year) ? ` CMS’s January ${phase.year} file should settle it.` : '';
+  const cites = [...new Set(doubted.map((d) => d.cite))].map(fr).join('; ');
+  return `${kept} That includes ${num(doubted.length)} (${doubted.map((d) => codeLink(ctx.data, d.code)).join(', ')}) that CMS says in the same rule are being deleted and will not be effective in ${phase.year} (${cites}).${wait}`;
+}
+
 const YEAR_NOTES = {
   2018: () => `Total knee replacement (27447) and five other procedures came off the list, and one was added (${fr('82 FR 52526')}). CMS barred recovery auditors from patient-status review of knee replacement for two years (${fr('82 FR 52362')}).`,
   2019: () => `Four codes came off: 31241, 0266T and two anesthesia codes, 01402 and 00670 (${fr('83 FR 58999')}; ${fr('83 FR 59000')}; ${fr('83 FR 59001')}; ${fr('83 FR 59002')}).`,
@@ -250,7 +265,7 @@ const YEAR_NOTES = {
   2024: () => `Nothing came off. Nine new codes were added and 0646T was moved onto the list (${fr('88 FR 81861')}).`,
   2025: () => `One code came off, 22848, and three new codes were confirmed on the list (${fr('89 FR 94274')}).`,
   2026: () => `CMS restarted the elimination, this time with an end date in the regulation: the list is to be “eliminated in its entirety by January 1, 2029” (${fr('90 FR 54086')}). The first 285 codes came off, mostly musculoskeletal (${fr('90 FR 53788')}). The removal criteria were deleted (${fr('90 FR 53789')}), and the indefinite exemption was restated in 42 CFR 412.3(d)(2) (${fr('90 FR 54082')}).`,
-  2027: () => `The second phase: 637 codes come off on January 1, 2027. They are selected, less complex services from the auditory, digestive, endocrine, female genital, hemic and lymphatic, integumentary, male genital, maternity, mediastinum and diaphragm, respiratory and urinary families (${fr('91 FR 70571')}; ${fr('91 FR 70574')}). The Federal Register does not print the list; CMS posted it as a file.`,
+  2027: (ctx) => `The second phase: 637 codes come off on January 1, 2027. They are selected, less complex services from the auditory, digestive, endocrine, female genital, hemic and lymphatic, integumentary, male genital, maternity, mediastinum and diaphragm, respiratory and urinary families (${fr('91 FR 70571')}; ${fr('91 FR 70574')}). The Federal Register does not print the list; CMS posted it as a file.${stayingNote(ctx, ctx.phases.find((phase) => phase.year === 2027))}`,
 };
 
 function sizeChart(ctx) {
@@ -308,7 +323,7 @@ export function history(ctx) {
     const file = String(y.year) === ctx.scheduled ? ' Scheduled: from the final rule, until CMS posts the January file.' : '';
     return `<section class="year" id="y${y.year}" aria-labelledby="yh${y.year}">
 <h2 id="yh${y.year}">${y.year}</h2>
-<p>${YEAR_NOTES[y.year]()}${file}</p>
+<p>${YEAR_NOTES[y.year](ctx)}${file}</p>
 <dl class="ledger">${facts}</dl>
 ${codeList(data, 'Removed', change.removed)}${codeList(data, 'Returned to the list', returned)}${codeList(data, 'New or added', [...change.new, ...added])}${codeList(data, 'Retired while on the list', change.retired)}${codeList(data, 'Added during the year', mid)}${codeList(data, 'Returned during the year', midReturned)}${codeList(data, 'Removed or retired during the year', midOff)}
 <p class="year__src">${esc(rule.name)} (${esc(ctx.ruleIds[y.year])}), ${fr(rule.fr)}${y.year < 2020 ? '. Before 2020 this site has one file a year, so mid-year changes are not shown.' : '.'}</p>
@@ -361,7 +376,7 @@ export function phaseOut(ctx) {
   const body = `<h1>The phase-out schedule</h1>
 <p class="lede">Since January 1, 2026 the regulation has required CMS to eliminate the inpatient-only list “through a 3-year transition, with the list eliminated in its entirety by January 1, 2029” (${cfr('419.22', '42 CFR 419.22(n)')}; ${fr('90 FR 54086')}).</p>
 <ol class="phases">
-${ctx.phases.map((phase) => `<li class="phase${phase.past ? ' phase--done' : ''}"><p class="phase__when">${formatDate(phase.date)}</p><h2>${num(phase.removed)} codes removed</h2><p>${PHASE_NOTES[phase.year]()}${phase === ctx.phases[ctx.phases.length - 1] ? ` ${num(phase.start)} codes stay on the list for ${phase.year}.` : ''}</p></li>`).join('\n')}
+${ctx.phases.map((phase) => `<li class="phase${phase.past ? ' phase--done' : ''}"><p class="phase__when">${formatDate(phase.date)}</p><h2>${num(phase.removed)} codes removed</h2><p>${PHASE_NOTES[phase.year]()}${phase === ctx.phases[ctx.phases.length - 1] ? stayingNote(ctx, phase) : ''}</p></li>`).join('\n')}
 <li class="phase phase--open"><p class="phase__when">January 1, ${ctx.nextYear}, not yet final</p><h2>CMS expects to remove the rest</h2><p>“We expect that these remaining clinical families and services would be removed from the IPO list for CY 2028, during the third and final phase”: neurological, cardiovascular, and solid organ, intestinal and islet cell transplants (${fr('91 FR 70571')}). That needs next year’s rule. Until CMS finalizes it, this site does not answer for dates in ${ctx.nextYear}.</p></li>
 <li class="phase phase--end"><p class="phase__when">By January 1, 2029</p><h2>The list is gone</h2><p>The regulation’s outside date. The CY 2026 rule’s preamble printed January 1, 2028 in one place; CMS corrected it to 2029 (${fr('91 FR 8384')}).</p></li>
 </ol>
@@ -372,14 +387,14 @@ ${byGroupTable(ctx, newest.codes, `The ${num(newest.removed)} codes, in this sit
 </section>
 <section class="block" aria-labelledby="stay-h">
 <h2 id="stay-h">Still on the list on ${formatDate(newest.date)}</h2>
-${byGroupTable(ctx, newest.staying, `The ${num(newest.start)} codes with status indicator C in the ${esc(newest.file)}.`)}
+${byGroupTable(ctx, newest.staying, `The ${num(newest.start)} codes with status indicator C in the ${esc(newest.file)}.${deletedStaying(ctx, newest).length ? ' That includes the codes CMS says are being deleted (see the schedule above).' : ''}`)}
 </section>
 
 <section class="block" aria-labelledby="means-h">
 <h2 id="means-h">What changes when a code leaves</h2>
 <ul class="plain">
 <li><strong>Either setting can be paid.</strong> “Removal of procedures from the IPO list allows for payment of the procedure in either the inpatient setting or the outpatient setting” (${fr('90 FR 53786')}). Removal does not require the service to be done outpatient (${fr('90 FR 53784')}).</li>
-<li><strong>The two-midnight rule decides whether Part A pays for the admission.</strong> While a procedure is on the list, an inpatient admission is generally appropriate whatever the expected stay. Once it is off, the two-midnight benchmark applies (${cfr('412.3', '42 CFR 412.3(d)')}; ${fr('84 FR 61363')}).</li>
+<li><strong>The two-midnight rule decides whether Part A pays for the admission.</strong> While a surgical procedure is on the list, an inpatient admission for it is generally appropriate whatever the expected stay. Once it is off, an admission is generally appropriate when the physician expects a stay crossing two midnights. A shorter expected stay may still qualify, case by case, on the physician’s judgment supported by the medical record (${cfr('412.3', '42 CFR 412.3(d)(1) to (3)')}; ${fr('84 FR 61363')}).</li>
 <li><strong>Some medical review is limited.</strong> Procedures removed in 2021 or later are exempt from site-of-service denials and recovery-auditor patient-status review until CMS ends the exemption for that procedure. <a href="/exemption/">The exemption</a></li>
 <li><strong>The three-day stay for nursing-facility coverage is unchanged.</strong> “A prior 3-day inpatient hospital stay remains a statutory requirement for SNF coverage” (${fr('90 FR 53786')}).</li>
 <li><strong>Many removed codes also became payable in surgery centers.</strong> CMS added 271 of the 2026 removals to the ambulatory surgical center list (${fr('90 FR 53450')}), and 618 codes for 2027 that were removed from the list or recommended by interested parties (${fr('91 FR 70286')}). This site does not track the surgery-center list.</li>
@@ -465,6 +480,8 @@ export function methods(ctx) {
   const { data } = ctx;
   const files = ctx.sources.map((s) => `<tr><td>${out(s.landing, esc(s.label))}</td><td>${esc(s.use)}</td><td><code title="${esc(s.sha256)}">${esc(s.sha256.slice(0, 12))}</code></td></tr>`).join('');
   const gaps = ctx.gaps.map((g) => `<li><strong>${g.year}, ${esc(g.table)}.</strong> ${esc(g.why)} <span class="gap__codes">${g.codes.map((code) => (data.codes[code] ? codeLink(data, code) : esc(code))).join(' ')}</span></li>`).join('');
+  const kinds = { surgical: [], visit: [], companion: [], procedure: [] };
+  for (const code of ctx.codes) kinds[codeKind(data, code)].push(code);
   const body = `<h1>Methods and sources</h1>
 <p class="lede">Every answer on this site comes from a file CMS published. This page says which files, how they are read, where they disagree with each other, and what the site cannot tell you.</p>
 
@@ -495,6 +512,30 @@ export function methods(ctx) {
 <p>CMS’s removal file for 2021 also carries full procedure descriptions, and several rows have the wrong description for their code. This site does not use CMS’s descriptions.</p>
 </section>
 
+<section class="block" aria-labelledby="pay-h">
+<h2 id="pay-h">When an inpatient-only service is done on an outpatient</h2>
+<p>The OPPS generally does not pay for it, or for the hospital’s other services that day (${out(MANUAL.ch4, 'Medicare Claims Processing Manual, chapter 4, § 180.7')}). What CMS allows:</p>
+<ul class="plain">
+<li><strong>The patient is then admitted.</strong> An inpatient-only service that the admitting hospital, or an entity it wholly owns or operates, provides on the admission date or in the 3 calendar days before goes on the inpatient claim when it is related to the admission. CMS treats services on the admission date as related. The window is 1 day at hospitals not paid under the inpatient payment system (IPPS), such as psychiatric, rehabilitation, long-term care, children’s and cancer hospitals. It has covered inpatient-only procedures since April 1, 2015 (chapter 4, § 10.12; ${out(MANUAL.r3238, 'Transmittal 3238')}, item 5). It does not apply when the admitting hospital is a critical access hospital (${out(MANUAL.ch3, 'chapter 3, § 40.3')}). The admission itself must still meet 42 CFR 412.3.</li>
+<li><strong>The patient dies before admission or transfer.</strong> With modifier CA on the inpatient-only procedure, CMS makes one payment for all the services on the claim (chapter 4, §§ 20.6.7 and 180.7).</li>
+<li><strong>CPT calls it a “separate procedure”.</strong> If it is billed with certain other payable procedures, the inpatient-only line is still denied, but CMS pays the other payable services (chapter 4, § 180.7).</li>
+</ul>
+<h3>Hospitals outside the OPPS</h3>
+<p>Status C is a rule of the OPPS. Critical access hospitals, rural emergency hospitals, Indian Health Service hospitals, Maryland hospitals under the state’s payment waiver, and hospitals outside the 50 states, DC and Puerto Rico are not paid under it (${cfr('419.20', '42 CFR 419.20(b)')}), so status C does not decide their outpatient payment. The admission rules in ${cfr('412.3', '42 CFR 412.3')} do cover critical access hospitals.</p>
+</section>
+
+<section class="block" aria-labelledby="kind-h">
+<h2 id="kind-h">Which codes are surgical</h2>
+<p>The regulation’s exception to the two-midnight benchmark is for “a surgical procedure specified by Medicare as inpatient only” (${cfr('412.3', '42 CFR 412.3(d)(2)')}). CMS has also described it more broadly, as covering “services designated under the OPPS as IPO procedures” (${fr('90 FR 53828')}). No CMS file marks which codes are surgical, so this site sorts them by rule, for its wording only:</p>
+<ul class="plain">
+<li><strong>Surgical</strong> (${num(kinds.surgical.length)}): CPT’s surgery section, 10004 to 69990.</li>
+<li><strong>Visits</strong> (${num(kinds.visit.length)}): CPT’s evaluation and management section, 99202 to 99499, including newborn and pediatric critical care days. The site says not to rely on these for the exception.</li>
+<li><strong>Services that go with a procedure</strong> (${num(kinds.companion.length)}): anesthesia, 00100 to 01999, and the imaging and perfusion families. The site points to the surgical code.</li>
+<li><strong>Everything else</strong> (${num(kinds.procedure.length)}): Category III, HCPCS and medicine-section codes, mostly implants, transplants and catheter procedures. The site states the rule, says the code is outside CPT’s surgery section, and quotes CMS’s broader description.</li>
+</ul>
+${codeList(data, 'Visits', kinds.visit)}${codeList(data, 'Services that go with a procedure', kinds.companion)}${codeList(data, 'Everything else', kinds.procedure)}
+</section>
+
 <section class="block" aria-labelledby="lab-h">
 <h2 id="lab-h">Procedure labels</h2>
 <p>CPT descriptors belong to the American Medical Association, and showing them needs a license this site does not have. So every label here is original: a short plain-language name written for this site, then checked code by code in a second clinical pass, and tested to make sure none repeats a CMS or AMA descriptor. Labels exist to help you find a code. They can be less specific than the descriptor, and a few may be wrong. If one is, ${out(feedbackHref('/methods/'), 'say so')}.</p>
@@ -504,6 +545,7 @@ export function methods(ctx) {
 <section class="block" aria-labelledby="lim-h">
 <h2 id="lim-h">Limits</h2>
 <ul class="plain">
+<li>The list governs payment under the OPPS. Some hospitals, critical access hospitals among them, are <a href="#pay-h">not paid under it</a>.</li>
 <li>The files are fee-for-service Medicare’s. For coverage beginning January 1, 2024, Medicare Advantage plans must also follow the inpatient-only list and 42 CFR 412.3 when deciding coverage (${cfr('422.101', '42 CFR 422.101(b)(2)')}; ${fr('88 FR 22192')}). What a plan pays a contracted hospital is a matter for the contract. Other payers set their own rules.</li>
 <li>Off the inpatient-only list does not mean payable. A code can carry another status that Medicare does not pay on an outpatient claim.</li>
 <li>Changes are dated to the first day of the quarter in which Addendum B shows them.</li>

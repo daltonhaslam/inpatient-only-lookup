@@ -62,7 +62,7 @@ function strip(text, s, addOns) {
   return `<div class="hsum">
 <p class="hsum__lead">${esc(text.lead)}</p>
 <dl class="hsum__nums">${text.tiles.map(([value, label]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>
-<p class="hsum__note">Medians over the ${num(s.codes)} removed procedures with a comparison.${esc(factorNote(addOns))} Uncompensated care, outliers and quality adjustments are left out (<a href="/revenue-at-stake/methods/">Methods</a>).</p>
+<p class="hsum__note">Medians over the ${num(s.codes)} removed procedures with a comparison.${esc(factorNote(addOns))} Uncompensated care, outliers, and quality and low-volume adjustments are left out (<a href="/revenue-at-stake/methods/">Methods</a>).</p>
 </div>`;
 }
 

@@ -103,7 +103,7 @@ cost-of-living adjustment in Alaska and Hawaii, and the 7.1% add-on at the 410 r
 community hospitals CMS flags in its OPPS impact file. A summary says how much of the typical loss is
 teaching and DSH add-ons. Each card gains the split by DRG and a per-year ceiling built from the hospital's 2024
 traditional Medicare discharges, plus estimated Medicare Advantage cases (operating IME only). Counts can be edited
-on the page and are never saved. Uncompensated care, outliers, quality programs, SCH/MDH hospital-specific rates and
+on the page and are never saved. Uncompensated care, outliers, quality programs, the low-volume adjustment, SCH/MDH hospital-specific rates and
 direct GME are left out, each with its reason on the Methods page. Maryland hospitals are not offered: they are paid
 under the state's all-payer model. Nor are the 26 Indian Health Service hospitals (Provider Type 8 in the impact file):
 their outpatient care is paid at an all-inclusive rate per visit, not under the OPPS (42 CFR 419.20(b)(4)). A search or

@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   isDate, formatDate, addDays, dayNumber, fromDayNumber, clampDate, periodIndex, lookup, countsAt,
-  buildIndex, search, extractCodes, expandOther,
+  buildIndex, search, extractCodes, expandOther, codeKind,
 } from '../src/engine.mjs';
 import { verdict } from '../src/views.mjs';
 
@@ -291,6 +291,54 @@ describe('views.verdict', () => {
         const out = verdict(data, code, p.d, TODAY, other);
         assert.doesNotMatch(out, /undefined|NaN|\[object Object\]/, `${code} ${p.d}`);
       }
+    }
+  });
+});
+
+describe('codeKind: which codes the surgical-procedure exception speaks to', () => {
+  const kinds = {};
+  for (const code of Object.keys(data.codes)) (kinds[codeKind(data, code)] ||= []).push(code);
+
+  test('visits are the evaluation and management codes, and nothing else', () => {
+    assert.deepEqual(kinds.visit.sort(), ['99356', '99357', '99418', '99462', '99468', '99469', '99471', '99472', '99475', '99476', '99477', '99478', '99479', '99480']);
+  });
+  test('companions are anesthesia, imaging and perfusion', () => {
+    const outside = kinds.companion.filter((code) => !/^0[01]\d{3}$/.test(code)).sort();
+    assert.deepEqual(outside, ['0255T', '0494T', '0495T', '0496T', '0894T', '0895T', '0896T', '1072T', '1073T', '1074T', '1075T', '1076T', '1077T', '1078T',
+      '75952', '75953', '75954', '75956', '75957', '75958', '75959', '76984', '76987', '76988', '76989', '99190', '99191', '99192']);
+    assert.equal(kinds.companion.length - outside.length, 58);
+  });
+  test('surgical is the surgery section; the rest stay in the open "procedure" group', () => {
+    assert.ok(kinds.surgical.every((code) => /^[1-6]\d{4}$/.test(code)));
+    assert.ok(kinds.procedure.every((code) => !/^[0-6]\d{4}$/.test(code)));
+    for (const code of ['92941', '99184', '0483T', 'G0343', 'C9606', '1028T']) assert.ok(kinds.procedure.includes(code), code);
+    assert.equal(Object.values(kinds).flat().length, Object.keys(data.codes).length);
+  });
+});
+
+describe('on the list: admission and payment wording', () => {
+  const text = (code, date) => verdict(data, code, date, TODAY, other).replace(/<span class="sr">.*?<\/span>/g, '').replace(/<[^>]*>/g, '');
+  const GENERAL = 'An inpatient admission for a surgical procedure on the list is generally appropriate';
+
+  test('each kind gets its own sentence, on 2021 and 2026 dates alike', () => {
+    for (const date of ['2021-03-03', '2026-12-01']) {
+      assert.ok(text('33405', date).includes(GENERAL) && !text('33405', date).includes('outside CPT’s surgery section'), date);
+      assert.ok(text('99468', date).includes('This is a visit code') && !text('99468', date).includes(GENERAL), date);
+      assert.ok(text('99190', date).includes('look up the surgical code') && !text('99190', date).includes(GENERAL), date);
+      assert.ok(text('92941', date).includes(GENERAL) && text('92941', date).includes('outside CPT’s surgery section') && text('92941', date).includes('services designated under the OPPS as IPO procedures'), date);
+    }
+    assert.ok(text('99418', '2026-12-01').includes('do not rely on this code for it'));
+  });
+  test('the outpatient-claim answer hedges and carries the payment window; off the list it is gone', () => {
+    const on = text('33405', '2026-12-01');
+    assert.ok(on.includes('generally does not pay the hospital for this, or for its other services that day'));
+    assert.ok(on.includes('within the next 3 calendar days (1 day at non-IPPS hospitals; no window at critical access hospitals)'));
+    assert.ok(!text('27447', '2026-12-01').includes('3 calendar days'));
+  });
+  test('the three codes CMS says are being deleted carry the caution from the rule’s publication, not before', () => {
+    for (const code of ['59514', '59525', '59620']) {
+      for (const date of ['2026-11-06', '2026-12-26', '2027-01-01']) assert.ok(text(code, date).includes('the AMA is deleting this code'), `${code} ${date}`);
+      assert.ok(!text(code, '2026-11-05').includes('the AMA is deleting this code'), code);
     }
   });
 });

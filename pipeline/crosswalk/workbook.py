@@ -599,8 +599,8 @@ def _readme_sheet(wb, doc, hospitals, shares, year):
         ("", None),
         ("Left out", "h"),
         (UNCOMPENSATED + " Also left out: outliers; value-based purchasing, readmissions and hospital-acquired condition "
-         "adjustments; sole community and Medicare-dependent hospitals' hospital-specific rates (the federal rate is "
-         "shown); direct GME (42 CFR 413.76: it follows the Medicare and MA share of inpatient days, so it falls slightly "
+         "adjustments; the low-volume hospital adjustment (42 CFR 412.101: up to 25% more per Medicare discharge); sole "
+         "community and Medicare-dependent hospitals' hospital-specific rates (the federal rate is shown); direct GME (42 CFR 413.76: it follows the Medicare and MA share of inpatient days, so it falls slightly "
          "and later). Outpatient carries no IME or DSH.", None),
         ("", None),
         ("Estimate, not forecast", "h"),

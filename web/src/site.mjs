@@ -43,9 +43,20 @@ export const STATUS = {
   D: 'discontinued code',
 };
 
+// CMS's billing manual (Pub. 100-04) and the transmittal that opened the payment window to inpatient-only procedures.
+export const MANUAL = {
+  ch3: 'https://www.cms.gov/Regulations-and-Guidance/Guidance/Manuals/Downloads/clm104c03.pdf',
+  ch4: 'https://www.cms.gov/Regulations-and-Guidance/Guidance/Manuals/Downloads/clm104c04.pdf',
+  r3238: 'https://www.cms.gov/Regulations-and-Guidance/Guidance/Transmittals/Downloads/R3238CP.pdf',
+};
+
+/** The December 2026 stopgap law, as enrolled: sections 306 (low-volume hospitals) and 307 (Medicare-dependent hospitals). */
+export const HR1520 = 'https://www.govinfo.gov/content/pkg/BILLS-119hr1520enr/html/BILLS-119hr1520enr.htm';
+
 export const CFR = {
   '412.3': 'https://www.ecfr.gov/current/title-42/section-412.3',
   '412.92': 'https://www.ecfr.gov/current/title-42/section-412.92',
+  '412.101': 'https://www.ecfr.gov/current/title-42/section-412.101',
   '412.105': 'https://www.ecfr.gov/current/title-42/section-412.105',
   '412.108': 'https://www.ecfr.gov/current/title-42/section-412.108',
   '412.106': 'https://www.ecfr.gov/current/title-42/section-412.106',

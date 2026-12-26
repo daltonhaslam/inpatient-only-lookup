@@ -1323,9 +1323,10 @@
     "59620"
    ],
    "from": "2027-01-01",
+   "shown_from": "2026-11-06",
    "cite": "91 FR 70574",
-   "text": "CMS says in the CY 2027 final rule that the AMA is deleting this code and that it will no longer be effective starting in CY 2027. The rule's own Addendum B and Addendum E still list it with status C. CMS's January 2027 file should settle which is right."
+   "text": "CMS says in the CY 2027 final rule that the AMA is deleting this code and that it will no longer be effective starting in CY 2027. The rule's own Addendum B and Addendum E still list it with status C for 2027. CMS's January 2027 file should settle which is right."
   }
  ],
- "notes_note": "Cautions shown on a code's page from a date on, where CMS's text and CMS's files disagree."
+ "notes_note": "Cautions shown on a code's page where CMS's text and CMS's files disagree. from: the date they start to disagree. shown_from: the first date of service whose answer carries the caution (the rule's publication date); without it, from."
 }

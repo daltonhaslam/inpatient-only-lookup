@@ -165,6 +165,26 @@ export function countsAt(data, index) {
   return { total, groups };
 }
 
+// Families (this site's own grouping) that hold services done alongside an operation, outside CPT's anesthesia section.
+const COMPANION = /\b(perfusion|imaging|ultrasound)\b/i;
+
+/**
+ * What sort of service a code is, for the two-midnight exception, which 42 CFR 412.3(d)(2) writes for "a surgical
+ * procedure". No CMS file marks this, so it goes by CPT's own sections, then by family:
+ *   'visit'      evaluation and management, 99202-99499
+ *   'companion'  anesthesia (00100-01999), and the imaging and perfusion families: they go with a surgical code
+ *   'surgical'   CPT's surgery section, 10004-69990
+ *   'procedure'  the rest (Category III, HCPCS and medicine-section codes): mostly implants and catheter procedures
+ */
+export function codeKind(data, code) {
+  const n = /^\d{5}$/.test(code) ? Number(code) : 0;
+  if (n >= 99202 && n <= 99499) return 'visit';
+  if (n >= 100 && n <= 1999) return 'companion';
+  if (n >= 10004 && n <= 69990) return 'surgical';
+  const record = data.codes[code];
+  return COMPANION.test(`${data.families[record.family][0]} ${record.label}`) ? 'companion' : 'procedure';
+}
+
 /** The codes whose medical-review exemption is in the given status ('active' or 'ended') on a date. */
 export function exemptCodes(data, iso, status = 'active') {
   const index = periodIndex(data, iso);
