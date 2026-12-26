@@ -2,7 +2,7 @@
 // Build-time only. Reads the normalized model from stake-data.mjs, never crosswalk.json keys.
 import { SITE, CFR, claimHref } from './site.mjs';
 import { formatDate, num, plural, blank, csv as toCsv } from './engine.mjs';
-import { esc, out, fr, cfr, scroller, captionedScroller } from './views.mjs';
+import { esc, out, fr, cfr, scroller, captionedScroller, leavesOrLeft } from './views.mjs';
 import { layout } from './pages.mjs';
 import { safeProfile } from './stake-data.mjs';
 import { packShare, shareHtml } from './patient-share.mjs';
@@ -274,7 +274,7 @@ ${draft()}
 <section class="block" aria-labelledby="m-steps-h">
 <h2 id="m-steps-h">Method</h2>
 <ol class="plain steps">
-<li><strong>Which codes.</strong> The ${num(meta.counts.codes)} codes that left the inpatient-only list on January 1, 2026 (${num(meta.counts.removed2026)}) or January 1, 2027 (${num(meta.counts.removed2027)}), from this site’s own history of CMS’s Addendum B files.</li>
+<li><strong>Which codes.</strong> The ${num(meta.counts.codes)} codes removed from the inpatient-only list effective January 1, 2026 (${num(meta.counts.removed2026)}) or January 1, 2027 (${num(meta.counts.removed2027)}), from this site’s own history of CMS’s Addendum B files.</li>
 <li><strong>CPT to ICD-10-PCS.</strong> Each code was mapped to the ICD-10-PCS codes a hospital would report for the same operation as an inpatient, with an expected principal diagnosis. Some codes have several alternative sets (a different lobe, a different approach). Two separate AI passes made the maps without seeing each other’s work; where they grouped to different DRG families, a third pass chose. Every PCS and ICD-10-CM code is checked against the FY 2027 code sets.</li>
 <li><strong>ICD-10-PCS to an MS-DRG family.</strong> A small grouper written for this project places each set and diagnosis in an MS-DRG family from the MS-DRG v44 Definitions Manual: the diagnosis gives the MDC, and the highest operating-room procedure in that MDC’s surgical hierarchy gives the family. With no operating-room procedure, the family is the diagnosis’s medical DRGs. With an operating-room procedure outside the diagnosis’s MDC, it is the “unrelated” family (981–983 or 987–989). This is the surgical-family part of a grouper, not the full MS-DRG software; it does not pick the severity level within a family, which is why each family is a range.</li>
 <li><strong>Inpatient payment.</strong> Each DRG’s FY 2027 relative weight × (${cents(r.operating)} operating standardized amount + ${cents(r.capital)} capital federal rate) = weight × ${cents(r.combined)}. The family’s range runs from its lowest-weighted DRG (usually without CC/MCC) to its highest (with MCC).</li>
@@ -290,7 +290,7 @@ ${draft()}
 
 <section class="block" aria-labelledby="m-nat-h">
 <h2 id="m-nat-h">National, unadjusted</h2>
-<p>Every dollar figure here is a national amount with no hospital-specific adjustment: ${esc(r.adjusters)}. A hospital’s own inpatient payment is usually higher. Its wage index adjusts the labor share of the operating amount, and teaching (IME) and disproportionate-share (DSH) add-ons raise it further. Published hand-worked examples, such as a figure of about $20,000 for a lobectomy, may include those adjustments. The figures here include none of them.${formula}</p>
+<p>Every dollar figure here is a national amount with no hospital-specific adjustment: no wage index, IME, DSH or outlier. A hospital’s own inpatient payment is usually higher. Its wage index adjusts the labor share of the operating amount, and teaching (IME) and disproportionate-share (DSH) add-ons raise it further. Published hand-worked examples, such as a figure of about $20,000 for a lobectomy, may include those adjustments. The figures here include none of them.${formula}</p>
 <p>Outpatient payments are wage-adjusted too${hospital ? ` (${pct(hospital.opps_labor_share, { trim: true })} of the rate)` : ''}, but get no IME or DSH add-on.${hospital ? ` Rural sole community hospitals are paid ${pct(hospital.opps_rural_adjustment, { trim: true })} more, and hospitals in Alaska and Hawaii get a cost-of-living adjustment.` : ''} ${stake.xlsx ? 'The Excel download has an Inputs tab where you can enter your own wage index, IME and DSH (and the cost-of-living adjustment in Alaska and Hawaii, and the rural outpatient add-on); every amount recalculates.' : ''}</p>${hospital ? `
 <p>Pick a hospital on the <a href="${ROOT}">Revenue at stake</a> page to see every card at that hospital’s rates; how is below.</p>` : ''}
 </section>
@@ -369,7 +369,8 @@ ${captionedScroller('m-files-cap', 'CMS sources and the files read from each', '
 /**
  * The Revenue at stake block on a removed code's page. A compared code also gets the national ASC
  * patient-share line (ctx.shares: patient-shares.json) and, when the build has the hospital picker, a
- * link to the same card at a hospital's rates. The page itself stays national.
+ * link to the same card at a hospital's rates. The page itself stays national. client.mjs redraws the
+ * data-removed line for the reader's own date, so "Leaves" becomes "Left" without a rebuild.
  */
 export function codeBlock(ctx, code) {
   const stake = ctx.stake;
@@ -380,7 +381,7 @@ export function codeBlock(ctx, code) {
   const local = compare && ctx.assets && ctx.assets.hospitals ? `<a href="${ROOT}?q=${esc(code)}">See this at your hospital →</a> <span aria-hidden="true">/</span> ` : '';
   return `<section class="block stake-block" aria-labelledby="stake-h" data-stake-code="${esc(code)}">
 <h2 id="stake-h">Revenue at stake</h2>
-<p class="stake-block__lede">Left the list ${formatDate(item.removed)}. ${compare ? 'What Medicare pays for it as a hospital outpatient, next to the inpatient MS-DRG family the same operation would group to.' : 'Why there is no payment comparison for it:'}</p>
+<p class="stake-block__lede"><span data-removed="${esc(item.removed)}">${leavesOrLeft(item.removed, ctx.today)}</span> ${compare ? 'What Medicare pays for it as a hospital outpatient, next to the inpatient MS-DRG family the same operation would group to.' : 'Why there is no payment comparison for it:'}</p>
 ${card(item, stake.model.meta, { title: false })}
 ${share ? `<p class="stake-block__share"><strong>Patient’s share, national:</strong> ${shareHtml(share, ctx.shares.meta.deductibles)}</p>\n` : ''}<p class="stake-block__more">${local}<a href="${ROOT}">All ${num(stake.items.length)} removed codes</a> <span aria-hidden="true">/</span> <a href="${ROOT}methods/">How the numbers are built</a></p>
 </section>`;

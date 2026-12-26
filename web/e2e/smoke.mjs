@@ -1103,6 +1103,19 @@ if (!hasStake) {
     has(await page.locator('.stake-block__share').textContent(), 'more at a surgery center', 'ASC-higher line leads with it');
   });
 
+  for (const [now, timezoneId, word] of [
+    ['2026-12-31T23:30:00-08:00', 'America/Los_Angeles', 'Leaves'], // already January 1 in UTC: the reader's date decides
+    ['2027-01-01T00:30:00-05:00', 'America/New_York', 'Left'],
+  ]) {
+    await check(`code page: a 2027 removal reads "${word}" at ${now}; a 2026 removal reads "Left"`, async (page) => {
+      await page.clock.setFixedTime(new Date(now));
+      for (const [code, expected] of [['44140', `${word} the list January 1, 2027.`], ['27132', 'Left the list January 1, 2026.']]) {
+        await open(page, `/code/${code}/`);
+        eq(await page.locator('.stake-block__lede [data-removed]').textContent(), expected, code);
+      }
+    }, { timezoneId });
+  }
+
   await check('lookup: a 2027 ASC addition gets the share line once it is off the list, loaded only then', async (page) => {
     const asked = [];
     page.on('request', (request) => { if (/\/data\/shares\./.test(request.url())) asked.push(request.url()); });

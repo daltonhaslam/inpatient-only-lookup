@@ -7,7 +7,7 @@ import {
 import { lookupShare } from './patient-share.mjs';
 import { lazyJson } from './fetch.mjs';
 import { saveCsv } from './download.mjs';
-import { esc, chip, CHIP, verdict, verdictParts, eventList, codeRow, answer, axis, pct, scheduledNote, captionedScroller } from './views.mjs';
+import { esc, chip, CHIP, verdict, verdictParts, eventList, codeRow, answer, axis, pct, scheduledNote, captionedScroller, leavesOrLeft } from './views.mjs';
 
 // Vercel Web Analytics: never send what someone searched for or which date they chose.
 window.va = window.va || function va() { (window.vaq = window.vaq || []).push(arguments); };
@@ -563,6 +563,7 @@ async function start() {
   const data = await response.json();
   state.data = data;
   state.today = clampDate(data, todayISO());
+  for (const node of $$('[data-removed]')) node.textContent = leavesOrLeft(node.dataset.removed, state.today);
   const start = startingDate();
   state.date = start.date;
   state.cells = $$('[data-cell]').map((node) => ({ node, record: data.codes[node.dataset.cell], state: null }));

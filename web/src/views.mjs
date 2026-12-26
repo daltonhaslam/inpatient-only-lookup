@@ -44,6 +44,9 @@ function eventPhrase(event, today) {
   }
 }
 
+/** The line that opens a code page's Revenue at stake block: "Leaves" until the removal date, "Left" from it on. */
+export const leavesOrLeft = (removed, today) => `${removed > today ? 'Leaves' : 'Left'} the list ${formatDate(removed)}.`;
+
 /** Where a code's event is documented: the final rule's page if we have one, and always the CMS file. */
 function eventSource(data, event, code) {
   const rule = event.date.endsWith('-01-01') ? data.rules[event.date.slice(0, 4)] : null;
