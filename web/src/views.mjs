@@ -68,7 +68,7 @@ function admissionText(kind) {
   }
   const surgical = `An inpatient admission for a surgical procedure on the list is generally appropriate for Part A payment whatever the expected length of stay (${rule}).`;
   return kind === 'surgical' ? surgical
-    : `${surgical} This code is outside CPT’s surgery section, and the regulation does not say which codes count as surgical. <a href="/methods/#kind-h">More</a>.`;
+    : `${surgical} This code is outside CPT’s surgery section and the regulation does not define “surgical procedure,” but CMS has also described the exception as covering “services designated under the OPPS as IPO procedures” (${fr('90 FR 53828')}). <a href="/methods/#kind-h">More</a>.`;
 }
 
 function exemptionText(data, result) {
@@ -103,7 +103,7 @@ function exemptionText(data, result) {
 
 function appliesText(result) {
   if (result.state === 'ipo') {
-    return `On an outpatient claim, Medicare’s outpatient payment system (OPPS) generally does not pay the hospital for this, or for its other services that day (${out(MANUAL.ch4, 'Claims Processing Manual, ch. 4, § 180.7')}).${secondLine(`If the patient is admitted there the same day or within the next 3 calendar days (1 day at non-IPPS hospitals), this goes on the inpatient claim when it is related to the admission (§ 10.12). <a href="/methods/#pay-h">Exceptions, and hospitals outside the OPPS</a>.`)}`;
+    return `On an outpatient claim, Medicare’s outpatient payment system (OPPS) generally does not pay the hospital for this, or for its other services that day (${out(MANUAL.ch4, 'Claims Processing Manual, ch. 4, § 180.7')}).${secondLine(`If the patient is admitted there the same day or within the next 3 calendar days (1 day at non-IPPS hospitals; no window at critical access hospitals), this goes on the inpatient claim when it is related to the admission (§ 10.12). <a href="/methods/#pay-h">Exceptions, and hospitals outside the OPPS</a>.`)}`;
   }
   if (result.state === 'gone') return 'If the code was replaced, look up the code that replaced it.';
   if (result.si === 'E1') return 'Off the inpatient-only list, but CMS’s file shows it as not paid on outpatient claims on this date.';

@@ -325,14 +325,14 @@ describe('on the list: admission and payment wording', () => {
       assert.ok(text('33405', date).includes(GENERAL) && !text('33405', date).includes('outside CPT’s surgery section'), date);
       assert.ok(text('99468', date).includes('This is a visit code') && !text('99468', date).includes(GENERAL), date);
       assert.ok(text('99190', date).includes('look up the surgical code') && !text('99190', date).includes(GENERAL), date);
-      assert.ok(text('92941', date).includes(GENERAL) && text('92941', date).includes('outside CPT’s surgery section'), date);
+      assert.ok(text('92941', date).includes(GENERAL) && text('92941', date).includes('outside CPT’s surgery section') && text('92941', date).includes('services designated under the OPPS as IPO procedures'), date);
     }
     assert.ok(text('99418', '2026-12-01').includes('do not rely on this code for it'));
   });
   test('the outpatient-claim answer hedges and carries the payment window; off the list it is gone', () => {
     const on = text('33405', '2026-12-01');
     assert.ok(on.includes('generally does not pay the hospital for this, or for its other services that day'));
-    assert.ok(on.includes('within the next 3 calendar days (1 day at non-IPPS hospitals)'));
+    assert.ok(on.includes('within the next 3 calendar days (1 day at non-IPPS hospitals; no window at critical access hospitals)'));
     assert.ok(!text('27447', '2026-12-01').includes('3 calendar days'));
   });
   test('the three codes CMS says are being deleted carry the caution from the rule’s publication, not before', () => {
