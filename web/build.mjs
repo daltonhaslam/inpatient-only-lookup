@@ -126,10 +126,10 @@ function siteData(today) {
   const dosMin = periods.find((p) => p.basis === 'quarterly').date;
   const dosMax = `${periods[periods.length - 1].date.slice(0, 4)}-12-31`;
   const ruleIds = Object.fromEntries(rulebook.rules.map((rule) => [rule.cy, rule.rule]));
-  // Cautions for single codes, from a date on: {code: [{from, text, cite}]}.
+  // Cautions for single codes, from a date of service on (shown_from, else from): {code: [{from, text, cite}]}.
   const notes = {};
   for (const note of rulebook.notes) {
-    for (const code of note.codes) (notes[code] ||= []).push({ from: note.from, text: note.text, cite: note.cite });
+    for (const code of note.codes) (notes[code] ||= []).push({ from: note.shown_from || note.from, text: note.text, cite: note.cite });
   }
   return {
     ruleIds,

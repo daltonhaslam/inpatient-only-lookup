@@ -153,6 +153,7 @@ button.quiet:hover { background: var(--panel); color: var(--ink); border-color: 
 .facts { margin-top: 1.4rem; border-top: 1px solid var(--rule); max-width: 60rem; }
 .facts > div { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 0.3rem 1.5rem; padding: 0.8rem 0; border-bottom: 1px solid var(--rule); }
 .facts dt { font-weight: 600; color: var(--ink-2); }
+.facts__more { display: block; margin-top: 0.45rem; }
 .facts--wide { margin: 0.4rem 0 1.2rem; }
 .facts--wide > div { grid-template-columns: 13rem minmax(0, 1fr); }
 .facts dd { margin: 0; max-width: var(--measure); }

@@ -1,7 +1,7 @@
 // HTML for the parts of the site that change with the date of service. Used by the build to
 // prerender pages and by the browser to redraw them, so both always say the same thing.
-import { STATUS, CFR } from './site.mjs';
-import { formatDate, monthYear, addDays, dayNumber, lookup, eventsOf, stateOf, scale } from './engine.mjs';
+import { STATUS, CFR, MANUAL } from './site.mjs';
+import { formatDate, monthYear, addDays, dayNumber, lookup, eventsOf, stateOf, scale, codeKind } from './engine.mjs';
 
 export const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -54,11 +54,28 @@ function eventSource(data, event, code) {
   return file;
 }
 
+/** A second, separate line under a fact. */
+const secondLine = (html) => `<span class="facts__more">${html}</span>`;
+
+/** On the list: what the two-midnight exception, written for "a surgical procedure", means for this kind of code. */
+function admissionText(kind) {
+  const rule = cfr('412.3', '42 CFR 412.3(d)(2)');
+  if (kind === 'visit') {
+    return `This is a visit code, not a surgical procedure. The exception to the two-midnight benchmark is written for surgical procedures on the list (${rule}), so do not rely on this code for it.`;
+  }
+  if (kind === 'companion') {
+    return `This code goes with another procedure. The exception to the two-midnight benchmark is written for surgical procedures on the list (${rule}), so look up the surgical code.`;
+  }
+  const surgical = `An inpatient admission for a surgical procedure on the list is generally appropriate for Part A payment whatever the expected length of stay (${rule}).`;
+  return kind === 'surgical' ? surgical
+    : `${surgical} This code is outside CPT’s surgery section, and the regulation does not say which codes count as surgical. <a href="/methods/#kind-h">More</a>.`;
+}
+
 function exemptionText(data, result) {
   const { exemption, state } = result;
   const more = ' <a href="/exemption/">What the exemption covers</a>.';
   if (state === 'ipo') {
-    return `Does not apply: the code is on the list on this date. An inpatient admission for an inpatient-only procedure is generally appropriate for Part A payment whatever the expected length of stay (${cfr('412.3', '42 CFR 412.3(d)(2)')}).`;
+    return `The exemption does not apply: the code is on the list on this date.${secondLine(admissionText(codeKind(data, result.code)))}`;
   }
   if (state === 'gone') return 'Not applicable: the code is not in Medicare’s files on this date.';
   if (!exemption) {
@@ -86,7 +103,7 @@ function exemptionText(data, result) {
 
 function appliesText(result) {
   if (result.state === 'ipo') {
-    return 'Medicare pays the hospital for this only as an inpatient service. On an outpatient claim, the hospital is not paid for it under the outpatient system.';
+    return `On an outpatient claim, Medicare’s outpatient payment system (OPPS) generally does not pay the hospital for this, or for its other services that day (${out(MANUAL.ch4, 'Claims Processing Manual, ch. 4, § 180.7')}).${secondLine(`If the patient is admitted there the same day or within the next 3 calendar days (1 day at non-IPPS hospitals), this goes on the inpatient claim when it is related to the admission (§ 10.12). <a href="/methods/#pay-h">Exceptions, and hospitals outside the OPPS</a>.`)}`;
   }
   if (result.state === 'gone') return 'If the code was replaced, look up the code that replaced it.';
   if (result.si === 'E1') return 'Off the inpatient-only list, but CMS’s file shows it as not paid on outpatient claims on this date.';

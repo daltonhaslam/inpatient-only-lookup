@@ -43,7 +43,7 @@ test('what is left out, with the CFR cites; MA in one sentence with its quote; M
     assert.ok(CFR[section], `CFR map has ${section}`);
     assert.ok(html.includes(CFR[section]), `links ${section}`);
   }
-  for (const words of ['42 CFR 412.106(i)', 'Outliers', 'value-based purchasing', 'readmissions', 'hospital-acquired condition',
+  for (const words of ['42 CFR 412.106(i)', 'Outliers', 'value-based purchasing', 'readmissions', 'hospital-acquired condition', 'Low-volume adjustment', '42 CFR 412.101', 'March 31, 2027',
     'hospital-specific rate', 'federal rate', 'Direct GME', '42 CFR 412.105(g)', 'operating IME only', '412.322']) assert.ok(text.includes(words), words);
   const quote = read('pipeline/citations.json').citations['E27-MA'];
   assert.ok(text.includes(quote.quote), 'the MA quote, verbatim');
@@ -105,7 +105,7 @@ test('Maryland and the Indian Health Service are the only exclusions: another on
 
 test('SCH and MDH payment, cited to 42 CFR 412.92(d) and 412.108(c); downloads keep leading zeros through a text import', () => {
   for (const section of ['412.92', '412.108']) assert.ok(CFR[section] && html.includes(CFR[section]), section);
-  for (const words of ['higher of the federal rate or a hospital-specific rate', 'federal rate plus 75% of any difference', 'This page shows the federal rate']) assert.ok(text.includes(words), words);
+  for (const words of ['higher of the federal rate or a hospital-specific rate', 'federal rate plus 75% of the amount by which their hospital-specific rate exceeds it', 'for discharges before April 1, 2027', 'This page shows the federal rate']) assert.ok(text.includes(words), words);
 });
 
 test('the hospital sections and the patient-share section are built independently', () => {
