@@ -7,7 +7,7 @@ import {
   isDate, formatDate, addDays, dayNumber, fromDayNumber, clampDate, periodIndex, lookup, countsAt,
   buildIndex, search, extractCodes, expandOther, codeKind,
 } from '../src/engine.mjs';
-import { verdict } from '../src/views.mjs';
+import { verdict, leavesOrLeft } from '../src/views.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const docs = join(here, '..', '..', 'docs');
@@ -292,6 +292,15 @@ describe('views.verdict', () => {
         assert.doesNotMatch(out, /undefined|NaN|\[object Object\]/, `${code} ${p.d}`);
       }
     }
+  });
+});
+
+describe('views.leavesOrLeft', () => {
+  test('"Leaves" through the day before the removal date, "Left" from the date on', () => {
+    assert.equal(leavesOrLeft('2027-01-01', '2026-12-31'), 'Leaves the list January 1, 2027.');
+    assert.equal(leavesOrLeft('2027-01-01', '2027-01-01'), 'Left the list January 1, 2027.');
+    assert.equal(leavesOrLeft('2027-01-01', '2027-06-30'), 'Left the list January 1, 2027.');
+    assert.equal(leavesOrLeft('2026-01-01', '2026-12-31'), 'Left the list January 1, 2026.');
   });
 });
 
