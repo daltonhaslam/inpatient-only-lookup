@@ -385,6 +385,13 @@ def calendar_follow_ups(sources, facts, today):
     return notes
 
 
+def change_notes(history_changed=False, new_quarter=False, asc_changed=False):
+    """The follow-ups that depend on what this run adopted. A later run cannot work them out again
+    (the new files are pinned by then), so main prints them even when the run fails."""
+    return ([CROSSWALK_NOTE] if history_changed else []) + ([QUARTER_ASC_NOTE] if new_quarter else []) + (
+        [ASC_NOTE] if asc_changed else [])
+
+
 def follow_ups(sources, history_changed=False, new_quarter=False, asc_changed=False, today=None):
     """What a person still has to do by hand after an automatic refresh. history_changed: the run
     adopted a new or replaced file, so ipo-history.json may have changed. new_quarter: it adopted a
@@ -406,12 +413,7 @@ def follow_ups(sources, history_changed=False, new_quarter=False, asc_changed=Fa
                 len(listed - labels), ", ".join(sorted(listed - labels))))
         if labels - listed:
             notes.append("data/labels.json has labels for codes with no list history: %s" % ", ".join(sorted(labels - listed)))
-    if history_changed:
-        notes.append(CROSSWALK_NOTE)
-    if new_quarter:
-        notes.append(QUARTER_ASC_NOTE)
-    if asc_changed:
-        notes.append(ASC_NOTE)
+    notes += change_notes(history_changed, new_quarter, asc_changed)
     facts = fetch.read_json_or(fetch.PIPELINE / "facts.json", {})
     return notes + calendar_follow_ups(sources, facts, today or datetime.date.today())
 
@@ -513,15 +515,22 @@ def main(argv=None):
         source["sha256"] = fetch.sha256(data)
     fetch.save_manifest(manifest)
 
+    changes = {
+        "history_changed": bool(found) or any(source["kind"] != "asc_addendum_aa" for source, _ in replaced),
+        "new_quarter": new_addendum_b(found, replaced),
+        "asc_changed": any(source["kind"] == "asc_addendum_aa" for source, _ in replaced),
+    }
     status = run("fetch.py") or run("build.py") or run("run_tests.py")
     if status or problems:
         print("\nREFRESH FAILED. The site's tables were not updated. Fix what is reported above and run it again.")
         print("To undo: git checkout pipeline/sources.json, and in data/raw/ rename any <file>.prev back to <file>.")
+        lost = change_notes(**changes)
+        if lost:
+            print("\nThe new files are pinned, so the next run will not repeat this. Once it passes, still to do by hand:")
+            for note in lost:
+                print("  - " + note)
         return 1
-    asc_changed = any(source["kind"] == "asc_addendum_aa" for source, _ in replaced)
-    history_changed = bool(found) or any(source["kind"] != "asc_addendum_aa" for source, _ in replaced)
-    notes = follow_ups(fetch.load_sources(), history_changed=history_changed,
-                       new_quarter=new_addendum_b(found, replaced), asc_changed=asc_changed)
+    notes = follow_ups(fetch.load_sources(), **changes)
     print("\nStill to do by hand:" if notes else "\nNothing left to do by hand.")
     for note in notes:
         print("  - " + note)

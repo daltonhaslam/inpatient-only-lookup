@@ -1,9 +1,11 @@
 """refresh.py and fetch.py without the network: CMS's pages and files are faked."""
+import contextlib
 import io
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 import fetch
 import history
@@ -301,6 +303,24 @@ class CalendarFollowUps(unittest.TestCase):
         sources = fetch.load_sources()
         self.assertNotIn(refresh.ASC_NOTE, refresh.follow_ups(sources))
         self.assertIn(refresh.ASC_NOTE, refresh.follow_ups(sources, asc_changed=True))
+
+    def test_a_failed_run_still_prints_the_notes_a_rerun_cannot(self):
+        asc = {"id": "asc-2027-aa", "kind": "asc_addendum_aa", "cy": 2027, "url": "https://www.cms.gov/files/zip/aa.zip", "sha256": "old"}
+        with tempfile.TemporaryDirectory() as raw, \
+                mock.patch.object(fetch, "RAW", Path(raw)), \
+                mock.patch.object(fetch, "load_manifest", return_value={"sources": [asc]}), \
+                mock.patch.object(fetch, "save_manifest"), \
+                mock.patch.object(refresh, "discover_quarters", return_value=[]), \
+                mock.patch.object(refresh, "discover_rules", return_value=([], [])), \
+                mock.patch.object(refresh, "quoted_pages_changed", return_value=([], [])), \
+                mock.patch.object(refresh, "replaced_in_place", return_value=([(asc, b"new")], ["one dead link"])), \
+                mock.patch.object(refresh, "run", return_value=0), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            fetch.raw_path(asc).parent.mkdir(parents=True)
+            self.assertEqual(refresh.main([]), 1)
+        self.assertIn("REFRESH FAILED", out.getvalue())
+        self.assertIn(refresh.ASC_NOTE, out.getvalue())
+        self.assertNotIn(refresh.CROSSWALK_NOTE, out.getvalue())
 
     def test_an_addendum_b_replaced_in_place_counts_as_a_new_quarter(self):
         addendum, rule = {"kind": "addendum_b"}, {"kind": "rule_addenda"}
