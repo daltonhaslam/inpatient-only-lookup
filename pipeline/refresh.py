@@ -40,6 +40,7 @@ import citations
 import fetch
 import history
 import parse
+from crosswalk.sources import ASC_AA
 
 QUARTERLY_PAGE = "https://www.cms.gov/medicare/payment/prospective-payment-systems/hospital-outpatient/addendum-a-b-updates"
 RULES_PAGE = "https://www.cms.gov/medicare/payment/prospective-payment-systems/hospital-outpatient/regulations-notices"
@@ -100,8 +101,37 @@ def read_table(data, kind):
             return None
 
 
+ASC_MIN_RATES = 1000    # as crosswalk/sources.load_asc: fewer priced codes means it is not the full Addendum AA
+
+
+def is_asc_table(data):
+    """True when the bytes are a zip holding ASC Addendum AA: a sheet with code, payment indicator
+    and payment rate columns, and the rates the crosswalk reads."""
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "candidate.zip"
+        path.write_bytes(data)
+        if not zipfile.is_zipfile(path):
+            return False
+        try:
+            for _, rows in parse.read_member(path, parse.pick_member(path, ASC_AA)):
+                for i, row in enumerate(rows):
+                    cells = [fetch.squash(cell or "") for cell in row]
+                    if "HCPCS Code" not in cells:
+                        continue
+                    rate = [n for n, cell in enumerate(cells) if cell.endswith("Payment Rate")]
+                    if len(rate) != 1 or not any(cell.endswith("Payment Indicator") for cell in cells):
+                        continue
+                    code = cells.index("HCPCS Code")
+                    priced = {parse.normalize_code(line[code]) for line in rows[i + 1:]
+                              if len(line) > max(code, rate[0]) and re.search(r"\d", line[rate[0]] or "")}
+                    return sum(1 for value in priced if parse.CODE_RE.match(value)) >= ASC_MIN_RATES
+        except Exception:    # whatever a malformed file raises, it is simply not the table
+            return False
+    return False
+
+
 def is_table(data, kind):
-    return read_table(data, kind) is not None
+    return is_asc_table(data) if kind == "asc_addendum_aa" else read_table(data, kind) is not None
 
 
 def list_change(source, old_bytes, new_bytes):
@@ -233,11 +263,14 @@ def adopt(manifest, source, data):
 
 
 def recent_sources(sources):
-    """The files worth re-downloading: the last RECENT_QUARTERS quarters and the newest rule's files."""
+    """The files worth re-downloading: the last RECENT_QUARTERS quarters, the newest rule's files and
+    the newest ASC Addendum AA (CMS re-posts it on its own schedule: 2026-11-18 for CY 2027)."""
     quarters = sorted({s["effective"] for s in sources if s["kind"] == "addendum_b"})[-RECENT_QUARTERS:]
     newest = max(s["cy"] for s in sources if s["kind"] == "rule_addenda")
+    newest_asc = max((s["cy"] for s in sources if s["kind"] == "asc_addendum_aa"), default=None)
     return [s for s in sources
-            if s.get("effective") in quarters or (s["kind"] in ("rule_addenda", "removal_file") and s["cy"] == newest)]
+            if s.get("effective") in quarters or (s["kind"] in ("rule_addenda", "removal_file") and s["cy"] == newest)
+            or (s["kind"] == "asc_addendum_aa" and s["cy"] == newest_asc)]
 
 
 def replaced_in_place(sources, grab, skip=()):
@@ -306,6 +339,8 @@ QUARTER_ASC_NOTE = ("A new quarterly Addendum B came in. Revenue at stake's outp
                     "quarter: check CMS's quarterly OPPS and ASC updates for changes to the removed codes, and repin the "
                     "rule's addenda if CMS corrected them.")
 BUILD = "python3 pipeline/crosswalk/build.py"
+ASC_NOTE = ("CMS re-posted the ASC Addendum AA: Revenue at stake's surgery-center rates and patient shares come from it. "
+            "Rebuild them: %s, and compare the rates before publishing." % BUILD)
 
 
 def calendar_follow_ups(sources, facts, today):
@@ -350,10 +385,10 @@ def calendar_follow_ups(sources, facts, today):
     return notes
 
 
-def follow_ups(sources, history_changed=False, new_quarter=False, today=None):
+def follow_ups(sources, history_changed=False, new_quarter=False, asc_changed=False, today=None):
     """What a person still has to do by hand after an automatic refresh. history_changed: the run
     adopted a new or replaced file, so ipo-history.json may have changed. new_quarter: it adopted a
-    new quarterly Addendum B. today: the date the calendar notes are judged on (default: today)."""
+    new quarterly Addendum B. asc_changed: CMS re-posted the ASC Addendum AA. today: the date the calendar notes are judged on (default: today)."""
     notes = []
     have_rules = {rule["cy"] for rule in fetch.load_rules()["rules"]}
     first_quarterly = min(int(source["effective"][:4]) for source in sources if source["kind"] == "addendum_b")
@@ -375,6 +410,8 @@ def follow_ups(sources, history_changed=False, new_quarter=False, today=None):
         notes.append(CROSSWALK_NOTE)
     if new_quarter:
         notes.append(QUARTER_ASC_NOTE)
+    if asc_changed:
+        notes.append(ASC_NOTE)
     facts = fetch.read_json_or(fetch.PIPELINE / "facts.json", {})
     return notes + calendar_follow_ups(sources, facts, today or datetime.date.today())
 
@@ -481,8 +518,10 @@ def main(argv=None):
         print("\nREFRESH FAILED. The site's tables were not updated. Fix what is reported above and run it again.")
         print("To undo: git checkout pipeline/sources.json, and in data/raw/ rename any <file>.prev back to <file>.")
         return 1
-    notes = follow_ups(fetch.load_sources(), history_changed=bool(found or replaced),
-                       new_quarter=new_addendum_b(found, replaced))
+    asc_changed = any(source["kind"] == "asc_addendum_aa" for source, _ in replaced)
+    history_changed = bool(found) or any(source["kind"] != "asc_addendum_aa" for source, _ in replaced)
+    notes = follow_ups(fetch.load_sources(), history_changed=history_changed,
+                       new_quarter=new_addendum_b(found, replaced), asc_changed=asc_changed)
     print("\nStill to do by hand:" if notes else "\nNothing left to do by hand.")
     for note in notes:
         print("  - " + note)
