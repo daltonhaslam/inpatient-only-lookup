@@ -376,7 +376,7 @@
    "rule": "CMS-1850-FC",
    "url": "https://www.cms.gov/files/zip/2027-fr-opps-addenda-updated-11-10-2026.zip",
    "landing": "https://www.cms.gov/medicare/payment/prospective-payment-systems/hospital-outpatient/regulations-notices/cms-1850-fc",
-   "sha256": "1cec7b3867cc48e464b0303b153915f625509597ce1aa029d89f329e2740ebee"
+   "sha256": "ad88e699d757c884fca6d5e23f28378e89ab847689408abd31813472bc132749"
   },
   {
    "id": "removed-2021",
@@ -604,8 +604,8 @@
    "rule": "CMS-1850-FC",
    "url": "https://www.cms.gov/files/zip/2027-fr-addendum-aa-bb-dd1-dd2-ee-ff-updated-11-19-2026.zip",
    "landing": "https://www.cms.gov/medicare/payment/prospective-payment-systems/ambulatory-surgical-center-asc/asc-regulations-and-notices/cms-1850-fc",
-   "sha256": "6d9ff6a5078b1f8c1ebaf62668fa15764926ab28445d2081a89193a09343f51c",
-   "note": "CY2027 ASC final Addenda AA (covered surgical procedures with payment indicator, weight, rate), BB, DD1, DD2, EE, FF; re-posted 2026-11-18 (file named updated-11-19; the 11-10 address now redirects to it). The re-post adds four packaged (N1) Category III codes, none on the removal list. Carries CPT short descriptors, so keep in gitignored data/raw/."
+   "sha256": "99cd628c5b32843356e582428f048e7e5f6c4aabf2b4e10235d6ec47d94e23a7",
+   "note": "CY2027 ASC final Addenda AA (covered surgical procedures with payment indicator, weight, rate), BB, DD1, DD2, EE, FF; re-posted 2026-11-18 (file named updated-11-19; the 11-10 address now redirects to it). The re-post adds four packaged (N1) Category III codes, none on the removal list. Replaced again at the same address, found 2026-12-30: Addendum AA is identical in every column except the descriptors, which are not compared. Carries CPT short descriptors, so keep in gitignored data/raw/."
   },
   {
    "id": "addenda-2027-proposed",
@@ -691,8 +691,26 @@
    "year": 2027,
    "url": "https://www.cms.gov/newsroom/fact-sheets/2027-medicare-parts-b-premiums-deductibles",
    "landing": "https://www.cms.gov/newsroom/fact-sheets/2027-medicare-parts-b-premiums-deductibles",
-   "sha256": "68c1898ca6800d60761347c118423b3a667a094ac0627315037825e8df7250cf",
+   "sha256": "88c509cd7b1c32bcf5d92ecfc2c0259a705d038aabac88cbecc4640f49835569",
    "note": "CMS fact sheet, 2027 Medicare Parts A & B Premiums and Deductibles (HTML page). The source of the deductibles in facts.json (matched by URL): the crosswalk build (exposure_checks) and test_raw.py check each figure is quoted and each quote is on the downloaded copy. Its HTML may drift around the same sentences, so a new hash is adopted while the quotes still verify (fetch.py, refresh.py; citations.QUOTED_PAGES) and fails, for a person, when they do not."
   }
+ ],
+ "ignored": [
+  "https://www.cms.gov/files/zip/january-2025-opps-addendum.zip",
+  "https://www.cms.gov/files/zip/january-2025-opps-addendum-q.zip",
+  "https://www.cms.gov/files/zip/april-2025-opps-addendum.zip",
+  "https://www.cms.gov/files/zip/cy-2025-April-Addendum-Q.zip",
+  "https://www.cms.gov/files/zip/july-2025-opps-addendum.zip",
+  "https://www.cms.gov/files/zip/july-2025-opps-addendum-q.zip",
+  "https://www.cms.gov/files/zip/october-2025-addendum.zip",
+  "https://www.cms.gov/files/zip/cy-2025-october-addendum-q.zip",
+  "https://www.cms.gov/files/zip/january-2026-opps-addendum.zip",
+  "https://www.cms.gov/files/zip/january-2026-opps-addendum-q.zip",
+  "https://www.cms.gov/files/zip/cy-2026-april-opps-addendum.zip",
+  "https://www.cms.gov/files/zip/cy-2026-april-opps-addendum-q.zip",
+  "https://www.cms.gov/files/zip/july-2026-opps-addendum.zip",
+  "https://www.cms.gov/files/zip/July-2026-OPPS-Addendum-Q.zip",
+  "https://www.cms.gov/files/zip/October-2026-OPPS-Addendum-Q.zip",
+  "https://www.cms.gov/files/zip/October-2026-OPPS-Addendum.zip"
  ]
 }

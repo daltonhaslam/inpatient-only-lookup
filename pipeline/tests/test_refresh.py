@@ -1,9 +1,11 @@
 """refresh.py and fetch.py without the network: CMS's pages and files are faked."""
+import contextlib
 import io
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 import fetch
 import history
@@ -17,6 +19,15 @@ def table_zip(member, header="HCPCS Code,Short Descriptor,SI", count=60, si="C")
     data = io.BytesIO()
     with zipfile.ZipFile(data, "w") as archive:
         archive.writestr(member, "\n".join(rows))
+    return data.getvalue()
+
+
+def asc_zip(count=1200):
+    rows = ["Addendum AA", "HCPCS Code,Short Descriptor,Final CY 2027 Comment Indicator,Final CY 2027 Payment Indicator,Final CY 2027 Payment Rate"]
+    rows += ["%05d,x,,G2,$100.00" % n for n in range(10000, 10000 + count)]
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as archive:
+        archive.writestr("2027 FR ASC Addendum AA.csv", "\n".join(rows))
     return data.getvalue()
 
 
@@ -147,6 +158,31 @@ class Replaced(unittest.TestCase):
         self.assertEqual([(source["id"], data) for source, data in changed], [("addenda-2027", new_rule)])
         self.assertEqual(problems, [])
 
+    def test_the_newest_asc_addendum_is_rechecked(self):
+        sources = [
+            {"id": "b-2026-10", "kind": "addendum_b", "effective": "2026-10-01", "url": "u1", "sha256": fetch.sha256(b"same")},
+            {"id": "addenda-2027", "kind": "rule_addenda", "cy": 2027, "url": "u2", "sha256": fetch.sha256(b"same")},
+            {"id": "asc-2027-aa", "kind": "asc_addendum_aa", "cy": 2027, "url": "u3", "sha256": "pinned"},
+            {"id": "asc-2026-aa", "kind": "asc_addendum_aa", "cy": 2026, "url": "u4", "sha256": "pinned"},
+        ]
+        served = {"u1": b"same", "u2": b"same", "u3": asc_zip(), "u4": asc_zip()}
+        changed, problems = refresh.replaced_in_place(sources, served.get)
+        self.assertEqual([source["id"] for source, _ in changed], ["asc-2027-aa"])
+        self.assertEqual(problems, [])
+        # An error page, an OPPS table or a short table is a problem to look at, never a replacement.
+        for wrong in (b"<html>Page not found</html>", table_zip("2027 FR Addendum B.csv", count=1200), asc_zip(count=20)):
+            changed, problems = refresh.replaced_in_place(sources, dict(served, u3=wrong).get)
+            self.assertEqual(changed, [])
+            self.assertEqual(len(problems), 1)
+            self.assertIn("asc-2027-aa", problems[0])
+
+    def test_the_pinned_asc_addendum_passes_its_own_check(self):
+        source = next(s for s in fetch.load_sources() if s["id"] == "asc-2027-aa")
+        path = fetch.raw_path(source)
+        if not path.exists():
+            self.skipTest("asc-2027-aa is not downloaded")
+        self.assertTrue(refresh.is_table(path.read_bytes(), "asc_addendum_aa"))
+
     def test_the_fact_sheet_is_adopted_while_its_deductible_quotes_still_verify(self):
         facts = fetch.read_json(fetch.PIPELINE / "facts.json")["deductibles"]
         sheet = {"id": "deductibles-2027", "kind": "fact_sheet", "url": facts["url"], "sha256": fetch.sha256(b"old")}
@@ -262,6 +298,29 @@ class CalendarFollowUps(unittest.TestCase):
         sources = fetch.load_sources()
         self.assertNotIn(refresh.QUARTER_ASC_NOTE, refresh.follow_ups(sources))
         self.assertIn(refresh.QUARTER_ASC_NOTE, refresh.follow_ups(sources, new_quarter=True))
+
+    def test_a_reposted_asc_addendum_asks_for_a_rebuild(self):
+        sources = fetch.load_sources()
+        self.assertNotIn(refresh.ASC_NOTE, refresh.follow_ups(sources))
+        self.assertIn(refresh.ASC_NOTE, refresh.follow_ups(sources, asc_changed=True))
+
+    def test_a_failed_run_still_prints_the_notes_a_rerun_cannot(self):
+        asc = {"id": "asc-2027-aa", "kind": "asc_addendum_aa", "cy": 2027, "url": "https://www.cms.gov/files/zip/aa.zip", "sha256": "old"}
+        with tempfile.TemporaryDirectory() as raw, \
+                mock.patch.object(fetch, "RAW", Path(raw)), \
+                mock.patch.object(fetch, "load_manifest", return_value={"sources": [asc]}), \
+                mock.patch.object(fetch, "save_manifest"), \
+                mock.patch.object(refresh, "discover_quarters", return_value=[]), \
+                mock.patch.object(refresh, "discover_rules", return_value=([], [])), \
+                mock.patch.object(refresh, "quoted_pages_changed", return_value=([], [])), \
+                mock.patch.object(refresh, "replaced_in_place", return_value=([(asc, b"new")], ["one dead link"])), \
+                mock.patch.object(refresh, "run", return_value=0), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            fetch.raw_path(asc).parent.mkdir(parents=True)
+            self.assertEqual(refresh.main([]), 1)
+        self.assertIn("REFRESH FAILED", out.getvalue())
+        self.assertIn(refresh.ASC_NOTE, out.getvalue())
+        self.assertNotIn(refresh.CROSSWALK_NOTE, out.getvalue())
 
     def test_an_addendum_b_replaced_in_place_counts_as_a_new_quarter(self):
         addendum, rule = {"kind": "addendum_b"}, {"kind": "rule_addenda"}
