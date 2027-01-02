@@ -50,8 +50,8 @@ export const MANUAL = {
   r3238: 'https://www.cms.gov/Regulations-and-Guidance/Guidance/Transmittals/Downloads/R3238CP.pdf',
 };
 
-/** The December 2026 stopgap law, as enrolled: sections 306 (low-volume hospitals) and 307 (Medicare-dependent hospitals). */
-export const HR1520 = 'https://www.govinfo.gov/content/pkg/BILLS-119hr1520enr/html/BILLS-119hr1520enr.htm';
+/** The Health Care Extenders and Improvement Act (signed December 29, 2026), as enrolled: sections 206 (Medicare-dependent hospitals) and 207 (low-volume hospitals). */
+export const HR2290 = 'https://www.govinfo.gov/content/pkg/BILLS-119hr2290enr/html/BILLS-119hr2290enr.htm';
 
 export const CFR = {
   '412.3': 'https://www.ecfr.gov/current/title-42/section-412.3',
